@@ -846,12 +846,17 @@
                             <div class="bg-slate-100 p-1 rounded-xl flex text-[11px] font-bold">
                                 <button type="button" id="attScopeBtn-day" onclick="setAttendanceViewScope('day')" class="px-3 py-1 rounded-lg bg-marmara-navy text-white shadow-sm transition">غياب اليوم المحدد</button>
                                 <button type="button" id="attScopeBtn-month" onclick="setAttendanceViewScope('month')" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">ملخص الشهر كاملاً</button>
-                            </div>
+                        </div>
 
-                            <button type="button" onclick="exportAttendanceSheetImage()" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-xs shadow transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-image"></i>
-                    <div class="overflow-x-auto bg-slate-200/75 rounded-2xl p-3 sm:p-6 border border-slate-300">
-                        <div id="attendanceSheetViewport" class="attendance-sheet-viewport">
+                        <button type="button" onclick="exportAttendanceSheetImage()" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-xs shadow transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-image"></i>
+                            <span>تصدير الكشف كصورة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto bg-slate-200/75 rounded-2xl p-3 sm:p-6 border border-slate-300">
+                    <div id="attendanceSheetViewport" class="attendance-sheet-viewport">
                             <div id="attendanceSheetScaler" class="attendance-sheet-scaler">
                                 <div id="attendanceExportSheet" class="bg-white p-7 mx-auto rounded-xl border border-slate-200 shadow-sm space-y-6" style="width: 760px;">
                                     <!-- Sheet Header -->
@@ -1336,6 +1341,53 @@ function doGet(e) {
                             <span class="text-[10px] font-bold text-slate-500 block mb-1">رمز QR المربع المقصوص</span>
                             <img id="revQrCropImg" src="" alt="QR" class="w-20 h-20 mx-auto object-contain bg-white rounded-lg p-1 border border-slate-200 qr-crisp">
                         </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-6 space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-marmara-navy mb-1">رقم الباركود الحقيقي (ID):</label>
+                        <input type="text" id="revInputId" dir="ltr" oninput="onReviewIdInput()" placeholder="اكتب الرقم الظاهر تحت الباركود" class="w-full px-3.5 py-2.5 text-lg font-mono font-black bg-slate-50 border-2 border-marmara-teal rounded-xl focus:bg-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطالب (يُجلب من إكسل تلقائياً أو يُكتب يدوياً):</label>
+                        <input type="text" id="revInputName" class="w-full px-3.5 py-2.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الصف الدراسي:</label>
+                        <input type="text" id="revInputGrade" class="w-full px-3.5 py-2.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رابط الـ QR المستخرج (إن وُجد):</label>
+                        <input type="text" id="revInputQr" dir="ltr" class="w-full px-3 py-2 text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-xl">
+                    </div>
+                    <div class="pt-2 flex gap-2">
+                        <button type="button" onclick="saveAndNextReview()" class="flex-1 py-3 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold text-xs shadow transition">
+                            <i class="fa-solid fa-check ml-1"></i> حفظ والانتقال للتالية
+                        </button>
+                        <button type="button" onclick="saveAndCloseReview()" class="py-3 px-4 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-bold text-xs transition">حفظ وإغلاق</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PROGRESS MODAL ==================== -->
+    <div id="progressModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-marmara-softTeal text-marmara-teal flex items-center justify-center text-xl">
+                <i class="fa-solid fa-gear fa-spin"></i>
+            </div>
+            <div>
+                <h3 class="text-sm font-black text-marmara-navy font-cairo">جاري تجهيز البطاقات عالية الدقة...</h3>
+                <p id="progressModalText" class="text-xs text-slate-500 mt-1">يرجى الانتظار لحظات</p>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="progressModalBar" class="h-full bg-marmara-teal transition-all duration-150" style="width: 10%"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== ATTENDANCE STUDENT EDIT MODAL ==================== -->
     <div id="attendanceEditModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -1478,18 +1530,18 @@ function doGet(e) {
         let attendanceViewScope = 'day';
         let selectedAttendanceMonth = '';
         let selectedAttendanceDayDate = '';
+        let signatureTransform = loadJSON('marmara_signature_transform_v1', { scale: 100, rotate: 0 }, true);
 
-        let officialAssets = {
-            logo: localStorage.getItem('marmara_asset_logo') || null,
-            male: localStorage.getItem('marmara_asset_male') || null,
-            female: localStorage.getItem('marmara_asset_female') || null
-        };
-
-        // Issue form state
-        let issueCardType = 'student';
-        let issueGender = 'male';
-        let issueCustomPhoto = null;
-        let issueQrImg = '';
+        const FIXED_MANAGER_SIGNATURE_SVG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+                <path d="M235 42 C252 38, 258 54, 244 64 C228 75, 195 72, 155 72 C122 72, 98 76, 86 64 C78 56, 82 44, 82 44"
+                      fill="none" stroke="#6D28D9" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M108 18 L128 74 L136 56 C140 68, 146 74, 154 68"
+                      fill="none" stroke="#6D28D9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M115 88 C126 84, 134 92, 145 86 L186 78"
+                      fill="none" stroke="#6D28D9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        `);
         let issueMatchedDbId = null;
         let previewActiveType = 'student';
         let previewSide = 'both';
@@ -1917,6 +1969,10 @@ function doGet(e) {
                 syncCurrentIssueIdFromDB(false);
                 refreshIssuePreview();
             }
+            if (tabName === 'attendance') {
+                renderAttendanceSheetUI();
+                setTimeout(fitAttendanceSheetToViewport, 30);
+            }
             if (tabName === 'requests') {
                 updatePortalLinkDisplay();
                 renderRequestsTable();
@@ -1925,7 +1981,7 @@ function doGet(e) {
 
         function refreshAllBrandUI() {
             const logoHtml = getLogoHTML();
-            ['headerBrandLogo', 'portalCenterLogo', 'assetPreviewLogo', 'attSheetLogo'].forEach(id => {
+            ['headerBrandLogo', 'portalCenterLogo', 'assetPreviewLogo'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerHTML = logoHtml;
             });
@@ -1947,714 +2003,349 @@ function doGet(e) {
             else updatePortalPreview();
         }
 
-        /* =====================================================================
-           6. HIGH-RES CR80 CARD DOM FACTORY (1011 x 638 px = 300 DPI)
-           ===================================================================== */
-        function buildCR80CardElement(cardType, side, data) {
-            const card = document.createElement('div');
-            card.className = 'cr80-card-hires flex flex-col justify-between';
-            card.style.backgroundColor = '#F8FAFC';
-            card.setAttribute('dir', 'rtl');
-
-            const safeCardType = cardType === 'parent' ? 'parent' : 'student';
-            const safeName = (data.name || 'اسم الطالب').trim();
-            const safeId = toLatinDigits(data.id || '0000') || '0000';
-            const safeGrade = (data.grade || settings.defaultGrade).trim();
-            const safeYear = (data.year || settings.academicYear).trim();
-            const safeGender = normalizeGender(data.gender, 'male');
-            const safePhoto = data.photo || getDefaultPhotoByGender(safeGender);
-
-            const stuNameSize = safeName.length > 26 ? '27px' : (safeName.length > 20 ? '31px' : '35px');
-            const stuGradeSize = safeGrade.length > 22 ? '18px' : (safeGrade.length > 15 ? '20px' : '23px');
-            const parNameSize = safeName.length > 26 ? '26px' : (safeName.length > 20 ? '30px' : '34px');
-            const parGradeSize = safeGrade.length > 22 ? '17px' : (safeGrade.length > 15 ? '19px' : '22px');
-
-            const liveLookup = (safeCardType === 'parent' && (!data.qrImg || !data.qrLink)) ? findStudentRecordById(safeId) : null;
-            const safeQrImg = data.qrImg || (liveLookup && liveLookup.qrImg) || '';
-            const safeQrLink = (data.qrLink || (liveLookup && liveLookup.qrLink) || '').trim();
-
-            if (safeCardType === 'student') {
-                if (side === 'front') {
-                    const cleanStuBc = sanitizeBarcode(safeId);
-                    const stuBcBarWidth = cleanStuBc.length <= 5 ? 6.4 : (cleanStuBc.length <= 8 ? 5.0 : 3.8);
-                    const stuBarcodeUrl = generateBarcodeDataUrl(cleanStuBc, {
-                        format: 'CODE128',
-                        width: stuBcBarWidth,
-                        height: 92,
-                        displayValue: true,
-                        font: 'monospace',
-                        fontOptions: 'bold',
-                        fontSize: 28,
-                        textMargin: 4,
-                        margin: 8,
-                        lineColor: '#0A2342',
-                        background: '#FFFFFF'
-                    });
-
-                    card.innerHTML = `
-                        <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
-                        <div class="relative z-20 w-full h-[6px] shrink-0" style="background: linear-gradient(90deg, #F59E0B 0%, #2DD4BF 45%, #0D9488 100%);"></div>
-                        <div class="relative z-10 px-9 py-3 flex items-center justify-between text-white h-[112px] shrink-0"
-                             style="background: linear-gradient(115deg, #06162B 0%, #0A2342 60%, #0F345C 100%); border-bottom: 4px solid #0D9488;">
-                            <div class="flex items-center gap-4">
-                                <div class="w-[78px] h-[78px] bg-white rounded-2xl p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
-                                     style="border: 2px solid #2DD4BF;">
-                                    ${getLogoHTML()}
-                                </div>
-                                <div>
-                                    <h2 class="font-black font-cairo text-white ar-safe-text" style="font-size: 30px; padding-bottom: 2px;">مؤسسة مرمرة التعليمية</h2>
-                                    <p class="text-[13px] font-bold tracking-wide" style="color: #5EEAD4;">MARMARA EDUCATIONAL INSTITUTION</p>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-end gap-1.5">
-                                <span class="text-white px-5 py-1.5 rounded-full font-black font-cairo"
-                                      style="font-size: 18px; background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%); border: 1.5px solid #5EEAD4;">
-                                    <i class="fa-solid fa-user-graduate ml-1.5"></i>بطاقة طالب رسمية
-                                </span>
-                                <div class="text-[14px] font-bold" style="color: #CBD5E1;">
-                                    العام الدراسي: <span class="font-mono font-black text-white inline-block" dir="ltr">${escapeHtml(safeYear)}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 px-9 py-3 flex items-center justify-between gap-7 flex-1">
-                            <div class="flex-1 flex flex-col justify-center gap-3 min-w-0">
-                                <div class="bg-white rounded-2xl px-5 py-2.5"
-                                     style="border: 1.5px solid #CBD5E1; border-right: 7px solid #0D9488;">
-                                    <span class="text-[14px] font-bold text-slate-400 ar-safe-text" style="padding-bottom: 1px;">اسم الطالب الكامل</span>
-                                    <h3 class="font-black font-cairo text-marmara-navy ar-safe-text" style="font-size: ${stuNameSize};">${escapeHtml(safeName)}</h3>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3.5 items-stretch">
-                                    <div class="bg-white rounded-2xl px-4 py-2.5 flex flex-col justify-center"
-                                         style="border: 1.5px solid #CBD5E1; border-top: 4px solid #0A2342;">
-                                        <span class="text-[13px] font-bold text-slate-400 ar-safe-text" style="padding-bottom: 1px;">الصف الدراسي</span>
-                                        <p class="font-black font-cairo text-slate-800 ar-safe-text" style="font-size: ${stuGradeSize};">${escapeHtml(safeGrade)}</p>
-                                    </div>
-                                    <div class="rounded-2xl px-4 py-2.5 flex flex-col justify-center"
-                                         style="background-color: #F0FDFA; border: 1.5px solid #99F6E4; border-top: 4px solid #0D9488;">
-                                        <span class="text-[13px] font-bold text-marmara-tealDark ar-safe-text" style="padding-bottom: 1px;">رقم الطالب (ID)</span>
-                                        <p class="font-black font-mono text-marmara-teal" style="font-size: 27px; line-height: 1.45; padding-bottom: 3px;" dir="ltr">${escapeHtml(safeId)}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="shrink-0">
-                                <div class="p-[5px] rounded-[22px]" style="background: linear-gradient(145deg, #0D9488 0%, #0A2342 65%, #F59E0B 100%);">
-                                    <div class="bg-white p-[4px] rounded-[18px]">
-                                        <div class="w-[176px] h-[216px] rounded-[14px] bg-slate-100 overflow-hidden flex items-center justify-center">
-                                            <img src="${safePhoto}" class="w-full h-full object-cover" alt="صورة الطالب">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 bg-white px-8 py-2 flex items-center justify-between gap-5 h-[154px] shrink-0"
-                             style="border-top: 2px solid #E2E8F0;">
-                            <div class="text-right shrink-0">
-                                <div class="font-black font-cairo text-marmara-navy ar-safe-text" style="font-size: 19px; padding-bottom: 0;">مدرسة مرمرة الخاصة</div>
-                                <div class="text-[13px] font-bold text-marmara-teal ar-safe-text" style="padding-bottom: 0;">
-                                    <i class="fa-solid fa-location-dot ml-1"></i>مارع - سوريا
-                                </div>
-                            </div>
-                            <div class="flex-1 flex items-center justify-center px-5 py-1.5 h-[134px] rounded-2xl bg-white" style="border: 1.5px solid #CBD5E1;">
-                                ${stuBarcodeUrl
-                                    ? `<img src="${stuBarcodeUrl}" class="max-h-[124px] max-w-full w-auto object-contain" alt="Barcode">`
-                                    : `<span class="font-mono font-black text-3xl text-marmara-navy" dir="ltr">${escapeHtml(safeId)}</span>`}
-                            </div>
-                        </div>
-
-                        <div class="relative z-20 w-full h-[6px] shrink-0" style="background: linear-gradient(90deg, #0A2342 0%, #0D9488 70%, #F59E0B 100%);"></div>
-                    `;
-                } else {
-                    card.innerHTML = `
-                        <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
-                        <div class="relative z-10 px-9 py-3.5 flex items-center justify-between text-white h-[106px] shrink-0"
-                             style="background: linear-gradient(115deg, #06162B 0%, #0A2342 65%, #0F345C 100%); border-bottom: 4px solid #0D9488;">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-[68px] h-[68px] bg-white rounded-2xl p-1.5 flex items-center justify-center overflow-hidden shrink-0"
-                                     style="border: 2px solid #2DD4BF;">
-                                    ${getLogoHTML()}
-                                </div>
-                                <div>
-                                    <h3 class="font-black font-cairo text-white ar-safe-text" style="font-size: 26px; padding-bottom: 1px;">مؤسسة مرمرة التعليمية</h3>
-                                    <p class="text-[14px] font-bold ar-safe-text" style="color: #5EEAD4; padding-bottom: 0;">إرشادات وضوابط استخدام البطاقة المدرسية</p>
-                                </div>
-                            </div>
-                            <span class="px-4 py-1.5 rounded-full font-extrabold font-cairo text-[16px]"
-                                  style="background-color: rgba(255,255,255,0.12); color: #FFFFFF; border: 1.5px solid rgba(45,212,191,0.5);">
-                                تعليمات عامة
-                            </span>
-                        </div>
-
-                        <div class="relative z-10 px-9 py-5 flex-1 flex flex-col justify-center gap-3.5">
-                            <div class="bg-white rounded-2xl px-5 py-3 flex items-center gap-4" style="border: 1.5px solid #E2E8F0; border-right: 5px solid #0D9488;">
-                                <div class="w-10 h-10 rounded-xl font-mono font-black text-[20px] flex items-center justify-center shrink-0"
-                                     style="background-color: #F0FDFA; color: #0D9488; border: 1.5px solid #99F6E4;">1</div>
-                                <p class="text-[20px] font-bold text-slate-700 ar-safe-text" style="padding-bottom: 2px;">${escapeHtml(settings.stuInstr1)}</p>
-                            </div>
-                            <div class="bg-white rounded-2xl px-5 py-3 flex items-center gap-4" style="border: 1.5px solid #E2E8F0; border-right: 5px solid #0A2342;">
-                                <div class="w-10 h-10 rounded-xl font-mono font-black text-[20px] flex items-center justify-center shrink-0"
-                                     style="background-color: #EFF6FF; color: #0A2342; border: 1.5px solid #BFDBFE;">2</div>
-                                <p class="text-[20px] font-bold text-slate-700 ar-safe-text" style="padding-bottom: 2px;">${escapeHtml(settings.stuInstr2)}</p>
-                            </div>
-                            <div class="bg-white rounded-2xl px-5 py-3 flex items-center gap-4" style="border: 1.5px solid #E2E8F0; border-right: 5px solid #F59E0B;">
-                                <div class="w-10 h-10 rounded-xl font-mono font-black text-[20px] flex items-center justify-center shrink-0"
-                                     style="background-color: #FFFBEB; color: #D97706; border: 1.5px solid #FDE68A;">3</div>
-                                <p class="text-[20px] font-bold text-slate-700 ar-safe-text" style="padding-bottom: 2px;">${escapeHtml(settings.stuInstr3)}</p>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 text-white px-9 py-3.5 flex items-center justify-between h-[80px] shrink-0"
-                             style="background-color: #0A2342; border-top: 4px solid #0D9488;">
-                            <div class="flex items-center gap-5">
-                                <div class="flex items-center gap-2.5 font-mono font-black text-[20px]" dir="ltr">
-                                    <i class="fa-brands fa-whatsapp text-[22px]" style="color: #4ADE80;"></i>
-                                    <span>${escapeHtml(settings.whatsapp)}</span>
-                                </div>
-                                <span class="text-slate-500">|</span>
-                                <div class="text-[16px] font-bold text-slate-200 ar-safe-text" style="padding-bottom: 0;">
-                                    <i class="fa-solid fa-location-dot ml-1.5" style="color: #2DD4BF;"></i>${escapeHtml(settings.address)}
-                                </div>
-                            </div>
-                            <div class="font-mono font-black text-[19px] px-4 py-1 rounded-xl" dir="ltr"
-                                 style="background-color: rgba(255,255,255,0.1); color: #2DD4BF; border: 1px solid rgba(45,212,191,0.35);">
-                                ID: ${escapeHtml(safeId)}
-                            </div>
-                        </div>
-                    `;
-                }
-            } else {
-                if (side === 'front') {
-                    let qrBlockHtml = '';
-                    if (safeQrImg) {
-                        qrBlockHtml = `
-                            <div class="bg-white p-2.5 rounded-3xl flex flex-col items-center gap-1"
-                                 style="border: 3px solid #0D9488;">
-                                <div class="w-[300px] h-[300px] bg-white rounded-xl flex items-center justify-center overflow-hidden p-0.5">
-                                    <img src="${safeQrImg}" class="w-full h-full object-contain qr-crisp" alt="QR الأصلي">
-                                </div>
-                                <span class="text-[13px] font-black text-marmara-navy ar-safe-text" style="padding-bottom: 1px;">رمز المتابعة الأصلي (QR)</span>
-                            </div>
-                        `;
-                    } else if (safeQrLink && /^https?:\/\//i.test(safeQrLink)) {
-                        const qrUrlImg = generateQRDataUrl(safeQrLink);
-                        qrBlockHtml = `
-                            <div class="bg-white p-2.5 rounded-3xl flex flex-col items-center gap-1"
-                                 style="border: 3px solid #0D9488;">
-                                <div class="w-[300px] h-[300px] bg-white rounded-xl flex items-center justify-center overflow-hidden p-0.5">
-                                    <img src="${qrUrlImg}" class="w-full h-full object-contain qr-crisp" alt="QR الرابط">
-                                </div>
-                                <span class="text-[13px] font-black text-marmara-navy ar-safe-text" style="padding-bottom: 1px;">رمز متابعة ولي الأمر</span>
-                            </div>
-                        `;
-                    } else {
-                        qrBlockHtml = `
-                            <div class="bg-amber-50 p-5 rounded-3xl border-[3px] border-dashed border-amber-400 flex flex-col items-center justify-center text-center gap-2.5 w-[320px] h-[330px]">
-                                <i class="fa-solid fa-qrcode text-amber-500 text-[52px]"></i>
-                                <span class="text-[17px] font-black text-amber-900 ar-safe-text">لم يتم قص رمز QR الأصلي بعد</span>
-                                <span class="text-[13px] font-bold text-amber-700 ar-safe-text">ارفع صورة البطاقة أو أرشف المجلد ليظهر تلقائياً وفق الرقم</span>
-                            </div>
-                        `;
-                    }
-
-                    const pBcUrl = generateBarcodeDataUrl(sanitizeBarcode(safeId).toUpperCase(), {
-                        format: 'CODE39',
-                        width: 3.0,
-                        height: 58,
-                        displayValue: false,
-                        margin: 2,
-                        lineColor: '#0A2342',
-                        background: '#FFFFFF'
-                    });
-
-                    card.innerHTML = `
-                        <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
-                        <div class="relative z-20 w-full h-[6px] shrink-0" style="background: linear-gradient(90deg, #0D9488 0%, #F59E0B 55%, #FCD34D 100%);"></div>
-                        <div class="relative z-10 px-8 py-3 flex justify-between items-center text-white h-[110px] shrink-0"
-                             style="background: linear-gradient(115deg, #06162B 0%, #0A2342 58%, #0E3A4D 100%); border-bottom: 4px solid #F59E0B;">
-                            <div class="flex items-center gap-4">
-                                <div class="w-[76px] h-[76px] bg-white rounded-2xl p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
-                                     style="border: 2px solid #F59E0B;">
-                                    ${getLogoHTML()}
-                                </div>
-                                <div>
-                                    <h2 class="font-black font-cairo text-white ar-safe-text" style="font-size: 29px; padding-bottom: 1px;">مؤسسة مرمرة التعليمية</h2>
-                                    <h3 class="font-extrabold font-cairo ar-safe-text" style="font-size: 16px; color: #5EEAD4; padding-bottom: 0;">مدرسة مرمرة الخاصة</h3>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-end gap-1.5">
-                                <span class="text-white px-5 py-1.5 rounded-full font-black font-cairo"
-                                      style="font-size: 16px; background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%); border: 1.5px solid #FCD34D;">
-                                    <i class="fa-solid fa-qrcode ml-1.5"></i>بطاقة متابعة ولي الأمر
-                                </span>
-                                <span class="text-[14px] font-bold" style="color: #E2E8F0;">
-                                    العام الدراسي: <span class="font-mono font-black text-white inline-block" dir="ltr">${escapeHtml(safeYear)}</span>
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 px-8 py-2 flex-1 grid grid-cols-12 gap-5 items-center">
-                            <div class="col-span-7 flex flex-col gap-3.5 min-w-0">
-                                <div class="bg-white rounded-2xl px-5 py-2.5"
-                                     style="border: 1.5px solid #CBD5E1; border-right: 7px solid #F59E0B;">
-                                    <span class="text-[14px] font-bold text-slate-400 ar-safe-text" style="padding-bottom: 1px;">اسم الطالب الكامل</span>
-                                    <span class="font-black font-cairo text-marmara-navy ar-safe-text" style="font-size: ${parNameSize};">${escapeHtml(safeName)}</span>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3.5 items-stretch">
-                                    <div class="bg-white rounded-2xl px-4 py-2.5 flex flex-col justify-center"
-                                         style="border: 1.5px solid #CBD5E1; border-top: 4px solid #0A2342;">
-                                        <span class="text-[13px] font-bold text-slate-500 ar-safe-text" style="padding-bottom: 1px;">الصف الدراسي</span>
-                                        <span class="font-black font-cairo text-slate-800 ar-safe-text" style="font-size: ${parGradeSize};">${escapeHtml(safeGrade)}</span>
-                                    </div>
-                                    <div class="rounded-2xl px-4 py-2.5 flex flex-col justify-center"
-                                         style="background-color: #F0FDFA; border: 1.5px solid #99F6E4; border-top: 4px solid #0D9488;">
-                                        <span class="text-[13px] font-bold text-marmara-tealDark ar-safe-text" style="padding-bottom: 1px;">الرقم التعريفي (ID)</span>
-                                        <span class="font-black font-mono text-marmara-teal" style="font-size: 28px; line-height: 1.45; padding-bottom: 3px;" dir="ltr">${escapeHtml(safeId)}</span>
-                                    </div>
-                                </div>
-
-                                <div class="rounded-xl px-4 py-2 flex items-center gap-2.5"
-                                     style="background-color: #EFF6FF; border: 1px solid #BFDBFE;">
-                                    <i class="fa-solid fa-mobile-screen-button text-marmara-teal text-[18px] shrink-0"></i>
-                                    <span class="text-[14px] font-bold text-marmara-navy ar-safe-text" style="padding-bottom: 1px;">امسح رمز الـ QR بالهاتف لمتابعة حضور ودرجات الطالب</span>
-                                </div>
-                            </div>
-
-                            <div class="col-span-5 flex items-center justify-center">
-                                ${qrBlockHtml}
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 px-8 py-2.5 flex justify-between items-center text-white h-[122px] shrink-0"
-                             style="background: linear-gradient(115deg, #06162B 0%, #0A2342 100%); border-top: 3px solid #0D9488;">
-                            <div class="bg-white px-7 py-1.5 rounded-2xl flex flex-col items-center justify-center h-[98px] min-w-[445px]"
-                                 style="border: 1.5px solid #CBD5E1;">
-                                ${pBcUrl
-                                    ? `<img src="${pBcUrl}" class="max-h-[62px] w-auto object-contain" alt="Barcode">`
-                                    : `<span class="font-mono font-black text-xl text-marmara-navy" dir="ltr">*${escapeHtml(safeId)}*</span>`}
-                                <div class="text-[15px] font-black font-mono text-marmara-navy flex items-center gap-2 mt-0.5" dir="ltr">
-                                    <span>STUDENT ID:</span>
-                                    <span class="text-marmara-teal">${escapeHtml(safeId)}</span>
-                                </div>
-                            </div>
-                            <div class="text-left">
-                                <div class="font-black text-[22px] font-cairo text-white ar-safe-text" style="padding-bottom: 1px;">مدرسة مرمرة الخاصة</div>
-                                <div class="text-[15px] font-bold ar-safe-text" style="color: #5EEAD4; padding-bottom: 0;">
-                                    <i class="fa-solid fa-location-dot ml-1"></i>مارع - سوريا
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    card.innerHTML = `
-                        <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
-                        <div class="relative z-10 text-white px-8 py-3.5 flex justify-between items-center h-[104px] shrink-0"
-                             style="background: linear-gradient(115deg, #06162B 0%, #0A2342 62%, #0E3A4D 100%); border-bottom: 4px solid #F59E0B;">
-                            <div class="flex items-center gap-3.5">
-                                <div class="w-[66px] h-[66px] bg-white rounded-2xl p-1.5 flex items-center justify-center overflow-hidden shrink-0"
-                                     style="border: 2px solid #F59E0B;">
-                                    ${getLogoHTML()}
-                                </div>
-                                <div>
-                                    <h3 class="font-black font-cairo text-white ar-safe-text" style="font-size: 25px; padding-bottom: 1px;">مؤسسة مرمرة التعليمية</h3>
-                                    <p class="text-[14px] font-bold ar-safe-text" style="color: #5EEAD4; padding-bottom: 0;">مدرسة مرمرة الخاصة — بيانات التواصل الرسمية</p>
-                                </div>
-                            </div>
-                            <span class="text-[14px] px-4 py-1.5 rounded-full font-mono font-black"
-                                  style="background-color: rgba(13,148,136,0.25); color: #FCD34D; border: 1.5px solid #F59E0B;">
-                                ACADEMIC FOLLOW-UP
-                            </span>
-                        </div>
-
-                        <div class="relative z-10 px-8 py-4 grid grid-cols-2 gap-4 flex-1 items-center">
-                            <div class="space-y-3">
-                                <div class="bg-white p-3 rounded-2xl flex items-center gap-3.5" style="border: 1.5px solid #E2E8F0;">
-                                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #DCFCE7; color: #16A34A;">
-                                        <i class="fa-brands fa-whatsapp text-[24px]"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="text-[12px] text-slate-500 font-bold ar-safe-text" style="padding-bottom: 0;">واتساب المؤسسة</div>
-                                        <div class="text-[19px] font-black font-mono text-slate-800" dir="ltr">${escapeHtml(settings.whatsapp)}</div>
-                                    </div>
-                                </div>
-                                <div class="bg-white p-3 rounded-2xl flex items-center gap-3.5" style="border: 1.5px solid #E2E8F0;">
-                                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #CCFBF1; color: #0D9488;">
-                                        <i class="fa-solid fa-phone text-[20px]"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="text-[12px] text-slate-500 font-bold ar-safe-text" style="padding-bottom: 0;">اتصال مباشر</div>
-                                        <div class="text-[19px] font-black font-mono text-slate-800" dir="ltr">${escapeHtml(settings.phone)}</div>
-                                    </div>
-                                </div>
-                                <div class="bg-white p-3 rounded-2xl flex items-center gap-3.5" style="border: 1.5px solid #E2E8F0;">
-                                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #FCE7F3; color: #DB2777;">
-                                        <i class="fa-brands fa-instagram text-[23px]"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="text-[12px] text-slate-500 font-bold ar-safe-text" style="padding-bottom: 0;">إنستغرام</div>
-                                        <div class="text-[17px] font-extrabold font-mono text-slate-800" dir="ltr">${escapeHtml(settings.instagram)}</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div class="bg-white p-3 rounded-2xl flex items-center gap-3.5" style="border: 1.5px solid #E2E8F0;">
-                                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #DBEAFE; color: #2563EB;">
-                                        <i class="fa-brands fa-facebook-f text-[22px]"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="text-[12px] text-slate-500 font-bold ar-safe-text" style="padding-bottom: 0;">فيسبوك</div>
-                                        <div class="text-[16px] font-extrabold text-slate-800 ar-safe-text" style="padding-bottom: 1px;">${escapeHtml(settings.facebook)}</div>
-                                    </div>
-                                </div>
-                                <div class="bg-white p-3 rounded-2xl flex items-center gap-3.5" style="border: 1.5px solid #E2E8F0;">
-                                    <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #FEE2E2; color: #DC2626;">
-                                        <i class="fa-solid fa-location-dot text-[21px]"></i>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <div class="text-[12px] text-slate-500 font-bold ar-safe-text" style="padding-bottom: 0;">العنوان</div>
-                                        <div class="text-[17px] font-extrabold text-slate-800 ar-safe-text" style="padding-bottom: 1px;">${escapeHtml(settings.address)}</div>
-                                    </div>
-                                </div>
-                                <div class="p-3 rounded-2xl text-[14px] font-bold flex items-start gap-2.5"
-                                     style="background-color: #FFFBEB; border: 1.5px solid #FCD34D; color: #92400E;">
-                                    <i class="fa-solid fa-triangle-exclamation text-amber-600 text-[18px] mt-1 shrink-0"></i>
-                                    <span class="ar-safe-text" style="padding-bottom: 1px;">${escapeHtml(settings.parentNotice)}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 px-8 py-3 text-slate-700 text-[15px] flex justify-between items-center h-[72px] shrink-0"
-                             style="background-color: #E2E8F0; border-top: 2px solid #CBD5E1;">
-                            <div class="flex items-center gap-2 font-bold ar-safe-text" style="padding-bottom: 0;">
-                                <i class="fa-brands fa-whatsapp text-green-600 text-[19px]"></i>
-                                <span>قناة واتساب الرسمية:</span>
-                                <strong class="text-marmara-navy font-black">مؤسسة مرمرة التعليمية</strong>
-                            </div>
-                            <div class="w-36 h-11 border-2 border-dashed border-slate-400 rounded-xl flex items-center justify-center text-[14px] text-slate-500 font-extrabold bg-white">
-                                ختم الإدارة
-                            </div>
-                        </div>
-                    `;
-                }
-            }
-            return card;
-        }
-
-        /* =====================================================================
-           10.5 MONTHLY ATTENDANCE ENGINE (AUTO-COUNT REPEATED ABSENCES PER MONTH)
-           ===================================================================== */
-        const FIXED_MANAGER_SIGNATURE_SVG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`
-            <svg xmlns="http://www.w3.org/2000/svg" width="360" height="150" viewBox="0 0 360 150">
-                <g fill="none" stroke="#4F46E5" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M 304 68 C 292 52 268 54 265 66 C 263 75 276 80 296 81 C 312 82 315 88 298 92 L 154 92"/>
-                    <path d="M 154 92 C 134 92 126 98 124 106 C 122 115 135 118 144 111 C 149 107 146 98 138 96"/>
-                    <path d="M 124 96 C 110 95 98 98 95 106 C 93 112 98 115 104 109 L 106 74"/>
-                    <path d="M 95 96 C 82 96 72 92 56 87"/>
-                    <path d="M 134 92 L 116 24 L 138 92"/>
-                    <path d="M 132 108 L 194 98"/>
-                </g>
-            </svg>
-        `);
-
-        function applySignatureImageToUI(src) {
-            const sigImg = document.getElementById('attSignatureImg');
-            const sigPh = document.getElementById('attSignaturePlaceholder');
-            if (sigImg) {
-                sigImg.src = src || FIXED_MANAGER_SIGNATURE_SVG;
-                sigImg.classList.remove('hidden');
-            }
-            if (sigPh) {
-                sigPh.classList.add('hidden');
-            }
-            applySignatureTransformUI();
-        }
-
-        function applySignatureTransformUI() {
-            const sigImg = document.getElementById('attSignatureImg');
-            const scaleVal = parseInt(localStorage.getItem('marmara_sig_scale') || '100', 10) || 100;
-            const rotateVal = parseInt(localStorage.getItem('marmara_sig_rotate') || '0', 10) || 0;
-
+        function initFixedManagerSignature() {
+            const savedSig = localStorage.getItem('marmara_manager_signature');
+            applySignatureImageToUI(savedSig || FIXED_MANAGER_SIGNATURE_SVG);
             const scaleRange = document.getElementById('sigScaleRange');
             const rotateRange = document.getElementById('sigRotateRange');
-            const scaleLabel = document.getElementById('sigScaleLabel');
-            const rotateLabel = document.getElementById('sigRotateLabel');
+            if (scaleRange) scaleRange.value = String(signatureTransform.scale || 100);
+            if (rotateRange) rotateRange.value = String(signatureTransform.rotate || 0);
+            applySignatureTransformToUI();
+        }
 
-            if (scaleRange) scaleRange.value = String(scaleVal);
-            if (rotateRange) rotateRange.value = String(rotateVal);
-            if (scaleLabel) scaleLabel.textContent = `${scaleVal}%`;
-            if (rotateLabel) rotateLabel.textContent = `${rotateVal}°`;
-
-            if (sigImg) {
-                sigImg.style.transform = `scale(${scaleVal / 100}) rotate(${rotateVal}deg)`;
+        function applySignatureImageToUI(src) {
+            const img = document.getElementById('attSignatureImg');
+            const ph = document.getElementById('attSignaturePlaceholder');
+            if (!img || !ph) return;
+            if (src) {
+                img.src = src;
+                img.classList.remove('hidden');
+                ph.classList.add('hidden');
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                ph.classList.remove('hidden');
             }
+        }
+
+        function applySignatureTransformToUI() {
+            const scale = Number(signatureTransform.scale) || 100;
+            const rotate = Number(signatureTransform.rotate) || 0;
+            const img = document.getElementById('attSignatureImg');
+            const sLbl = document.getElementById('sigScaleLabel');
+            const rLbl = document.getElementById('sigRotateLabel');
+            if (img) {
+                img.style.transform = `scale(${(scale / 100).toFixed(2)}) rotate(${rotate}deg)`;
+            }
+            if (sLbl) sLbl.textContent = `${scale}%`;
+            if (rLbl) rLbl.textContent = `${rotate}°`;
         }
 
         function onSignatureTransformChange() {
             const scaleRange = document.getElementById('sigScaleRange');
             const rotateRange = document.getElementById('sigRotateRange');
-            const scaleVal = scaleRange ? (parseInt(scaleRange.value, 10) || 100) : 100;
-            const rotateVal = rotateRange ? (parseInt(rotateRange.value, 10) || 0) : 0;
-            try {
-                localStorage.setItem('marmara_sig_scale', String(scaleVal));
-                localStorage.setItem('marmara_sig_rotate', String(rotateVal));
-            } catch (e) {}
-            applySignatureTransformUI();
+            signatureTransform = {
+                scale: scaleRange ? parseInt(scaleRange.value, 10) : 100,
+                rotate: rotateRange ? parseInt(rotateRange.value, 10) : 0
+            };
+            saveJSON('marmara_signature_transform_v1', signatureTransform);
+            applySignatureTransformToUI();
         }
 
-        function fitAttendanceSheetToViewport() {
-            const viewport = document.getElementById('attendanceSheetViewport');
-            const scaler = document.getElementById('attendanceSheetScaler');
-            const sheet = document.getElementById('attendanceExportSheet');
-            if (!viewport || !scaler || !sheet) return;
-
-            const availW = viewport.clientWidth || window.innerWidth - 32;
-            const sheetW = sheet.offsetWidth || 760;
-            const scale = Math.min(1, availW / sheetW);
-
-            scaler.style.transform = `scale(${scale})`;
-            const naturalH = sheet.offsetHeight || 500;
-            scaler.style.height = `${Math.ceil(naturalH * scale)}px`;
-            scaler.style.width = `${sheetW}px`;
-        }
-
-        window.addEventListener('resize', () => {
-            if (!document.getElementById('tab-attendance')?.classList.contains('hidden')) {
-                fitAttendanceSheetToViewport();
-            }
-        });
         function resetAttendanceSignatureToDefault() {
-            try {
-                localStorage.removeItem('marmara_manager_signature');
-                localStorage.removeItem('marmara_sig_scale');
-                localStorage.removeItem('marmara_sig_rotate');
-            } catch (e) {}
-            initFixedManagerSignature();
+            localStorage.removeItem('marmara_manager_signature');
+            signatureTransform = { scale: 100, rotate: 0 };
+            saveJSON('marmara_signature_transform_v1', signatureTransform);
+            const scaleRange = document.getElementById('sigScaleRange');
+            const rotateRange = document.getElementById('sigRotateRange');
+            if (scaleRange) scaleRange.value = '100';
+            if (rotateRange) rotateRange.value = '0';
+            applySignatureImageToUI(FIXED_MANAGER_SIGNATURE_SVG);
+            applySignatureTransformToUI();
             showToast('تمت استعادة التوقيع المثبّت وإعداداته الافتراضية', 'info');
         }
 
-        function addStudentAbsenceToMonth(monthStr, dateStr, id, name, section) {
-            const cleanName = String(name || '').trim();
-            const cleanId = toLatinDigits(id || '').trim();
-            if (!cleanName && !cleanId) return false;
+        function initAttendanceControls() {
+            const todayIso = getTodayISOString();
+            if (!selectedAttendanceDayDate) selectedAttendanceDayDate = todayIso;
+            if (!selectedAttendanceMonth) selectedAttendanceMonth = selectedAttendanceDayDate.slice(0, 7);
 
-            if (!monthlyAttendanceStore[monthStr]) {
-                monthlyAttendanceStore[monthStr] = {};
+            const mInput = document.getElementById('attendanceMonthInput');
+            const dInput = document.getElementById('attendanceDayDateInput');
+            if (mInput) mInput.value = selectedAttendanceMonth;
+            if (dInput) dInput.value = selectedAttendanceDayDate;
+            renderAttendanceSheetUI();
+        }
+
+        function onAttendanceMonthChange() {
+            const mInput = document.getElementById('attendanceMonthInput');
+            if (!mInput || !mInput.value) return;
+            selectedAttendanceMonth = mInput.value;
+            if (!selectedAttendanceDayDate || !selectedAttendanceDayDate.startsWith(selectedAttendanceMonth)) {
+                selectedAttendanceDayDate = `${selectedAttendanceMonth}-01`;
+                const dInput = document.getElementById('attendanceDayDateInput');
+                if (dInput) dInput.value = selectedAttendanceDayDate;
             }
-            const monthMap = monthlyAttendanceStore[monthStr];
+            renderAttendanceSheetUI();
+            setTimeout(fitAttendanceSheetToViewport, 20);
+        }
 
-            const dbMatch = cleanId ? findStudentRecordById(cleanId) : null;
-            const finalId = cleanId || (dbMatch && dbMatch.id) || '';
-            const finalName = cleanName || (dbMatch && dbMatch.name) || `طالب ${finalId}`;
-            const finalSection = (section && section.trim()) || (dbMatch && dbMatch.grade) || 'شعب غير محددة';
-            const key = buildAttendanceStudentKey(finalId, finalName);
+        function onAttendanceDayDateChange() {
+            const dInput = document.getElementById('attendanceDayDateInput');
+            if (!dInput || !dInput.value) return;
+            selectedAttendanceDayDate = dInput.value;
+            const nextMonth = selectedAttendanceDayDate.slice(0, 7);
+            if (nextMonth && nextMonth !== selectedAttendanceMonth) {
+                selectedAttendanceMonth = nextMonth;
+                const mInput = document.getElementById('attendanceMonthInput');
+                if (mInput) mInput.value = selectedAttendanceMonth;
+            }
+            renderAttendanceSheetUI();
+            setTimeout(fitAttendanceSheetToViewport, 20);
+        }
 
-            if (!monthMap[key]) {
-                monthMap[key] = {
+        function setAttendanceViewScope(scope) {
+            attendanceViewScope = scope === 'month' ? 'month' : 'day';
+            const dBtn = document.getElementById('attScopeBtn-day');
+            const mBtn = document.getElementById('attScopeBtn-month');
+            if (dBtn && mBtn) {
+                dBtn.className = attendanceViewScope === 'day'
+                    ? 'px-3 py-1 rounded-lg bg-marmara-navy text-white shadow-sm transition'
+                    : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                mBtn.className = attendanceViewScope === 'month'
+                    ? 'px-3 py-1 rounded-lg bg-marmara-navy text-white shadow-sm transition'
+                    : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+            renderAttendanceSheetUI();
+            setTimeout(fitAttendanceSheetToViewport, 20);
+        }
+
+        function recordStudentAbsenceInMonth(monthKey, dateStr, studentInfo) {
+            const mKey = monthKey || (dateStr ? dateStr.slice(0, 7) : getTodayISOString().slice(0, 7));
+            const dayIso = (dateStr && dateStr.startsWith(mKey)) ? dateStr : `${mKey}-01`;
+            const cleanId = toLatinDigits(studentInfo.id || '');
+            const cleanName = String(studentInfo.name || '').trim();
+            const cleanSection = String(studentInfo.section || '').trim() || 'شعب غير محددة';
+            if (!cleanId && !cleanName) return;
+
+            if (!monthlyAttendanceStore[mKey]) monthlyAttendanceStore[mKey] = {};
+            const bucket = monthlyAttendanceStore[mKey];
+            const key = buildAttendanceStudentKey(cleanId, cleanName);
+
+            if (!bucket[key]) {
+                bucket[key] = {
                     key,
-                    id: finalId,
-                    name: finalName,
-                    section: finalSection,
-                    dates: []
+                    id: cleanId,
+                    name: cleanName || `طالب ${cleanId}`,
+                    section: cleanSection,
+                    dates: [dayIso]
                 };
             } else {
-                if (finalId && !monthMap[key].id) monthMap[key].id = finalId;
-                if (finalName && (!monthMap[key].name || monthMap[key].name.startsWith('طالب '))) monthMap[key].name = finalName;
-                if (finalSection && finalSection !== 'شعب غير محددة') monthMap[key].section = finalSection;
-            }
-
-            if (dateStr && !monthMap[key].dates.includes(dateStr)) {
-                monthMap[key].dates.push(dateStr);
-                monthMap[key].dates.sort();
-            }
-            return true;
-        }
-
-        function handleAttendanceExcelImport(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const activeDate = selectedAttendanceDayDate || getTodayISOString();
-            const activeMonth = selectedAttendanceMonth || activeDate.slice(0, 7);
-
-            parseExcelFile(file, rows => {
-                if (!rows || rows.length === 0) {
-                    showToast('ملف Excel فارغ أو غير متوافق', 'error');
-                    return;
+                if (cleanId) bucket[key].id = cleanId;
+                if (cleanName) bucket[key].name = cleanName;
+                if (cleanSection && cleanSection !== 'شعب غير محددة') bucket[key].section = cleanSection;
+                if (!Array.isArray(bucket[key].dates)) bucket[key].dates = [];
+                if (!bucket[key].dates.includes(dayIso)) {
+                    bucket[key].dates.push(dayIso);
+                    bucket[key].dates.sort();
                 }
-                let count = 0;
-                rows.forEach(r => {
-                    const ok = addStudentAbsenceToMonth(activeMonth, activeDate, r.id, r.name, r.grade);
-                    if (ok) count++;
-                });
-                saveMonthlyAttendanceStore();
-                renderAttendanceSheetUI();
-                showToast(`تم استيراد ${count} طالب إلى سجل الغياب لشهر ${activeMonth}`);
-            });
-            event.target.value = '';
-        }
-
-        function downloadAttendanceExcelTemplate() {
-            if (typeof XLSX === 'undefined') {
-                showToast('مكتبة Excel غير محمّلة', 'error');
-                return;
-            }
-            const sample = [
-                { 'رقم الطالب': '1004', 'اسم الطالب': 'أحمد محمد العلي', 'الشعبة': 'العاشر الثانوي' },
-                { 'رقم الطالب': '1005', 'اسم الطالب': 'سارة محمود الخالد', 'الشعبة': 'التاسع الأساسي' }
-            ];
-            const ws = XLSX.utils.json_to_sheet(sample);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-            XLSX.writeFile(wb, 'Marmara_Attendance_Template.xlsx');
-            showToast('تم تحميل نموذج ملف الغياب Excel');
-        }
-
-        function openAttendanceEditModal(monthKey, studentKey) {
-            const rec = monthlyAttendanceStore[monthKey] && monthlyAttendanceStore[monthKey][studentKey];
-            if (!rec) return;
-
-            document.getElementById('attEditMonthKey').value = monthKey;
-            document.getElementById('attEditStudentKey').value = studentKey;
-            document.getElementById('attEditName').value = rec.name || '';
-            document.getElementById('attEditId').value = rec.id || '';
-            document.getElementById('attEditSection').value = rec.section || 'شعب غير محددة';
-            const dayNums = (rec.dates || []).map(d => d.slice(8, 10)).join(', ');
-            document.getElementById('attEditDaysList').value = dayNums;
-            document.getElementById('attendanceEditModal').classList.remove('hidden');
-            document.getElementById('attEditName').focus();
-        }
-
-        function closeAttendanceEditModal() {
-            document.getElementById('attendanceEditModal').classList.add('hidden');
-        }
-
-        function saveAttendanceEditModal() {
-            const monthKey = document.getElementById('attEditMonthKey').value;
-            const studentKey = document.getElementById('attEditStudentKey').value;
-            const monthMap = monthlyAttendanceStore[monthKey];
-            if (!monthMap || !monthMap[studentKey]) return;
-
-            const newName = document.getElementById('attEditName').value.trim();
-            const newId = toLatinDigits(document.getElementById('attEditId').value.trim());
-            const newSection = document.getElementById('attEditSection').value.trim() || 'شعب غير محددة';
-            const rawDays = toLatinDigits(document.getElementById('attEditDaysList').value || '');
-
-            if (!newName && !newId) {
-                showToast('يرجى إدخال اسم الطالب أو رقمه', 'error');
-                return;
-            }
-
-            const parsedDates = rawDays
-                .split(/[,،\s]+/)
-                .map(part => parseInt(part.trim(), 10))
-                .filter(n => !isNaN(n) && n >= 1 && n <= 31)
-                .map(n => `${monthKey}-${String(n).padStart(2, '0')}`);
-
-            const uniqueDates = Array.from(new Set(parsedDates)).sort();
-            const fallbackDate = selectedAttendanceDayDate && selectedAttendanceDayDate.startsWith(monthKey)
-                ? selectedAttendanceDayDate
-                : `${monthKey}-01`;
-
-            const updatedRec = {
-                ...monthMap[studentKey],
-                id: newId,
-                name: newName || `طالب ${newId}`,
-                section: newSection,
-                dates: uniqueDates.length > 0 ? uniqueDates : [fallbackDate]
-            };
-
-            const newKey = buildAttendanceStudentKey(updatedRec.id, updatedRec.name);
-            updatedRec.key = newKey;
-            delete monthMap[studentKey];
-            monthMap[newKey] = updatedRec;
-
-            saveMonthlyAttendanceStore();
-            closeAttendanceEditModal();
-            renderAttendanceSheetUI();
-            showToast('تم حفظ تعديل بيانات الغياب بنجاح');
-        }
-
-        function deleteAttendanceRecordFromModal() {
-            const monthKey = document.getElementById('attEditMonthKey').value;
-            const studentKey = document.getElementById('attEditStudentKey').value;
-            if (monthlyAttendanceStore[monthKey] && monthlyAttendanceStore[monthKey][studentKey]) {
-                delete monthlyAttendanceStore[monthKey][studentKey];
-                if (Object.keys(monthlyAttendanceStore[monthKey]).length === 0) {
-                    delete monthlyAttendanceStore[monthKey];
-                }
-                saveMonthlyAttendanceStore();
-                closeAttendanceEditModal();
-                renderAttendanceSheetUI();
-                showToast('تم حذف سجل غياب الطالب', 'info');
             }
         }
 
         function processMonthlyAttendanceText() {
-            const rawText = document.getElementById('attendanceRawInput').value || '';
+            const rawText = document.getElementById('attendanceRawInput').value;
             if (!rawText.trim()) {
                 showToast('الرجاء لصق نص الغياب أولاً', 'error');
                 return;
             }
 
-            const activeDate = selectedAttendanceDayDate || getTodayISOString();
-            const activeMonth = activeDate.slice(0, 7);
-            selectedAttendanceMonth = activeMonth;
-            const mEl = document.getElementById('attendanceMonthInput');
-            if (mEl) mEl.value = activeMonth;
+            const dayIso = document.getElementById('attendanceDayDateInput').value || selectedAttendanceDayDate || getTodayISOString();
+            const monthKey = document.getElementById('attendanceMonthInput').value || dayIso.slice(0, 7);
+            selectedAttendanceDayDate = dayIso;
+            selectedAttendanceMonth = monthKey;
 
-            const normalizedLines = toLatinDigits(rawText)
-                .replace(/(\d{2,10})\s*-/g, '\n$1 - ')
-                .split('\n');
-
+            let text = rawText.replace(/(\d{2,10})\s*[-–—]/g, '\n$1 - ');
+            const lines = text.split('\n');
             let currentSection = 'شعب غير محددة';
-            const stuckRegex = /(.*?)(ذكور|إناث|اناث|علمي|أدبي|ادبي|ثالثة|ثانية|أولى|اولى|عاشر|حادي|ثاني|شعبة|صف)(.*?)(\d+)$/;
-            let processedEntries = 0;
+            let addedCount = 0;
 
-            for (let rawLine of normalizedLines) {
+            const stuckRegex = /(.*?)(ذكور|إناث|اناث|علمي|أدبي|ادبي|ثالثة|ثانية|أولى|اولى|عاشر|حادي|ثاني|شعبة|صف)(.*?)(\d+)$/;
+
+            for (let rawLine of lines) {
                 const line = rawLine.trim();
                 if (!line) continue;
 
-                const studentMatch = line.match(/^(\d{2,10})\s*-\s*(.+)$/);
-                if (studentMatch) {
-                    const idPart = studentMatch[1].trim();
-                    const restPart = studentMatch[2].trim();
-                    const stuckMatch = restPart.match(stuckRegex);
+                const stuMatch = line.match(/^(\d{2,10})\s*[-–—]\s*(.+)$/);
+                if (stuMatch) {
+                    const stId = toLatinDigits(stuMatch[1]);
+                    let stName = stuMatch[2].trim();
 
+                    const stuckMatch = stName.match(stuckRegex);
                     if (stuckMatch && stuckMatch[1].trim().length > 2) {
-                        if (addStudentAbsenceToMonth(activeMonth, activeDate, idPart, stuckMatch[1].trim(), currentSection)) processedEntries++;
+                        stName = stuckMatch[1].trim();
                         const nextSec = (stuckMatch[2] + stuckMatch[3]).trim();
+                        recordStudentAbsenceInMonth(monthKey, dayIso, { id: stId, name: stName, section: currentSection });
+                        addedCount++;
                         if (nextSec) currentSection = nextSec;
                     } else {
-                        if (addStudentAbsenceToMonth(activeMonth, activeDate, idPart, restPart, currentSection)) processedEntries++;
+                        recordStudentAbsenceInMonth(monthKey, dayIso, { id: stId, name: stName, section: currentSection });
+                        addedCount++;
                     }
                 } else {
-                    const secClean = line.replace(/\s+\d+$/, '').replace(/^[-–—]+|[-–—]+$/g, '').trim();
-                    if (secClean) {
-                        currentSection = secClean;
-                    }
+                    let secName = line.replace(/\s+\d+$/, '').replace(/^[-–—]+|[-–—]+$/g, '').trim();
+                    if (secName) currentSection = secName;
                 }
             }
 
-            if (processedEntries === 0) {
-                showToast('لم يتم العثور على أسماء صالحة؛ تأكد من الصيغة (الرقم - الاسم)', 'error');
+            if (addedCount === 0) {
+                showToast('لم يتم التعرف على أسماء. تأكد من الصيغة (رقم - اسم)', 'error');
                 return;
             }
 
             saveMonthlyAttendanceStore();
             document.getElementById('attendanceRawInput').value = '';
             renderAttendanceSheetUI();
-            showToast(`تم تسجيل ${processedEntries} طالب في شهر ${activeMonth} واحتساب أيام الغياب تلقائياً`);
+            setTimeout(fitAttendanceSheetToViewport, 20);
+            showToast(`تم حفظ ${addedCount} سجل غياب في شهر (${monthKey}) واحتساب الأيام تلقائياً`);
         }
+
+        function handleAttendanceExcelImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const dayIso = document.getElementById('attendanceDayDateInput').value || selectedAttendanceDayDate || getTodayISOString();
+            const monthKey = document.getElementById('attendanceMonthInput').value || dayIso.slice(0, 7);
+
+            parseExcelFile(file, rows => {
+                if (!rows || rows.length === 0) {
+                    showToast('ملف Excel فارغ أو غير صالح', 'error');
+                    return;
+                }
+                let count = 0;
+                rows.forEach(r => {
+                    if (!r.id && !r.name) return;
+                    recordStudentAbsenceInMonth(monthKey, dayIso, {
+                        id: r.id,
+                        name: r.name,
+                        section: r.grade || settings.defaultGrade
+                    });
+                    count++;
+                });
+                saveMonthlyAttendanceStore();
+                renderAttendanceSheetUI();
+                setTimeout(fitAttendanceSheetToViewport, 20);
+                showToast(`تم استيراد ${count} طالب إلى سجل الغياب الشهري (${monthKey})`);
+            });
+            event.target.value = '';
+        }
+
+        function downloadAttendanceExcelTemplate() {
+            const sample = [
+                { 'الرقم': '1004', 'الاسم': 'أحمد محمد العلي', 'الصف': 'العاشر الثانوي' },
+                { 'الرقم': '1005', 'الاسم': 'خالد محمود الأحمد', 'الصف': 'العاشر الثانوي' }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
+            XLSX.writeFile(wb, 'Marmara_Attendance_Template.xlsx');
+            showToast('تم تحميل نموذج ملف Excel للغياب الشهري');
+        }
+
+        function clearCurrentDayAttendance() {
+            const mKey = selectedAttendanceMonth || getTodayISOString().slice(0, 7);
+            const dIso = selectedAttendanceDayDate || getTodayISOString();
+            const bucket = monthlyAttendanceStore[mKey];
+            if (!bucket) {
+                showToast('لا توجد سجلات في هذا الشهر', 'info');
+                return;
+            }
+            let removedAny = false;
+            Object.keys(bucket).forEach(k => {
+                const rec = bucket[k];
+                if (Array.isArray(rec.dates) && rec.dates.includes(dIso)) {
+                    rec.dates = rec.dates.filter(dt => dt !== dIso);
+                    removedAny = true;
+                    if (rec.dates.length === 0) delete bucket[k];
+                }
+            });
+            if (!removedAny) {
+                showToast('لا يوجد غياب مسجل في التاريخ المحدد', 'info');
+                return;
+            }
+            saveMonthlyAttendanceStore();
+            renderAttendanceSheetUI();
+            setTimeout(fitAttendanceSheetToViewport, 20);
+            showToast(`تم مسح غياب يوم (${dIso}) وتحديث عدّاد الشهر`);
+        }
+
+        function requestClearCurrentMonthAttendance() {
+            const mKey = selectedAttendanceMonth || getTodayISOString().slice(0, 7);
+            const bucket = monthlyAttendanceStore[mKey];
+            if (!bucket || Object.keys(bucket).length === 0) {
+                showToast('سجل هذا الشهر فارغ بالفعل', 'info');
+                return;
+            }
+            openConfirmModal(
+                'مسح سجل الغياب الشهري',
+                `هل أنت متأكد من حذف جميع سجلات الغياب لشهر (${mKey})؟`,
+                () => {
+                    delete monthlyAttendanceStore[mKey];
+                    saveMonthlyAttendanceStore();
+                    renderAttendanceSheetUI();
+                    setTimeout(fitAttendanceSheetToViewport, 20);
+                    showToast(`تم حذف سجل شهر (${mKey}) بالكامل`, 'info');
+                }
+            );
+        }
+
+        function renderAttendanceSheetUI() {
+            const logoEl = document.getElementById('attSheetLogo');
+            if (logoEl) logoEl.innerHTML = getLogoHTML();
+
+            const dayIso = selectedAttendanceDayDate || getTodayISOString();
+            const mKey = selectedAttendanceMonth || dayIso.slice(0, 7);
+
+            const dateObj = new Date(`${dayIso}T12:00:00`);
+            const validDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
+            const dayName = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(validDate);
+            const dateArabic = new Intl.DateTimeFormat('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }).format(validDate);
+
+            const dNameEl = document.getElementById('attSheetDayName');
+            const dTextEl = document.getElementById('attSheetDateText');
+            const mLblEl = document.getElementById('attSheetMonthLabel');
+            const titleEl = document.getElementById('attSheetMainTitle');
+            if (dNameEl) dNameEl.textContent = dayName;
+            if (dTextEl) dTextEl.textContent = `${dateArabic} (${dayIso})`;
+            if (mLblEl) mLblEl.textContent = `الشهر الدراسي: ${mKey}`;
+            if (titleEl) {
+                titleEl.textContent = attendanceViewScope === 'month'
+                    ? `كشف الغياب الشهري الكامل (${mKey})`
+                    : `كشف الغياب اليومي والشهري (${dayIso})`;
+            }
+
+            const bucket = monthlyAttendanceStore[mKey] || {};
+            const allMonthRecords = Object.values(bucket);
+            const totalAbsencesInMonth = allMonthRecords.reduce((sum, r) => sum + ((r.dates && r.dates.length) || 0), 0);
+
+            const statsBadge = document.getElementById('monthlyStatsBadge');
+            if (statsBadge) {
+                statsBadge.textContent = `${allMonthRecords.length} طالب • ${totalAbsencesInMonth} يوم غياب`;
+            }
+
+            const visibleRecords = attendanceViewScope === 'month'
+                ? allMonthRecords
+                : allMonthRecords.filter(r => Array.isArray(r.dates) && r.dates.includes(dayIso));
+
+            const tbody = document.getElementById('attendanceSheetTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
             if (visibleRecords.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="6" class="border-2 border-marmara-navy px-4 py-10 text-center text-slate-400 font-bold text-sm">
                             ${attendanceViewScope === 'month'
-                                ? `لا توجد حالات غياب مسجلة في شهر (${activeMonth}) حتى الآن.`
-                                : `لا توجد حالات غياب مسجلة في تاريخ (${activeDate}).`}
+                                ? `لا توجد حالات غياب مسجلة في شهر (${mKey}) حتى الآن.`
+                                : `لا توجد حالات غياب مسجلة بتاريخ (${dayIso}) في شهر (${mKey}).`}
                         </td>
                     </tr>
                 `;
@@ -2663,44 +2354,43 @@ function doGet(e) {
             }
 
             // Group by section
-            const grouped = {};
+            const grouped = new Map();
             visibleRecords.forEach(rec => {
                 const sec = rec.section || 'شعب غير محددة';
-                if (!grouped[sec]) grouped[sec] = [];
-                grouped[sec].push(rec);
+                if (!grouped.has(sec)) grouped.set(sec, []);
+                grouped.get(sec).push(rec);
             });
 
-            tbody.innerHTML = '';
-            Object.keys(grouped).forEach(sec => {
+            grouped.forEach((studentsInSec, secName) => {
                 const secRow = document.createElement('tr');
-                secRow.className = 'bg-marmara-navy text-white';
+                secRow.className = 'bg-slate-100';
                 secRow.innerHTML = `
-                    <td colspan="6" class="border-2 border-marmara-navy px-4 py-2 font-black text-sm text-center font-cairo">
-                        شعبة: ${escapeHtml(sec)}
+                    <td colspan="6" class="border-2 border-marmara-navy px-3 py-1.5 font-black text-xs text-center text-marmara-navy">
+                        شعبة / صف: ${escapeHtml(secName)}
                     </td>
                 `;
                 tbody.appendChild(secRow);
 
-                grouped[sec].forEach((rec, idx) => {
-                    const monthDaysCount = rec.dates ? rec.dates.length : 1;
-                    const shortDates = (rec.dates || []).map(d => d.slice(8, 10)).join('، ');
-                    const isRepeated = monthDaysCount > 1;
-                    const safeKeyJs = String(rec.key || '').replace(/'/g, "\\'");
+                studentsInSec.forEach((rec, idx) => {
+                    const datesArr = Array.isArray(rec.dates) ? [...rec.dates].sort() : [];
+                    const daysCount = datesArr.length;
+                    const isRepeat = daysCount > 1;
+                    const shortDays = datesArr.map(d => d.slice(-2)).join('، ');
 
                     const tr = document.createElement('tr');
-                    tr.className = isRepeated ? 'bg-amber-50/80' : (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50');
+                    tr.className = isRepeat ? 'bg-amber-50/70' : (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50');
                     tr.innerHTML = `
-                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-bold">${idx + 1}</td>
-                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-mono font-black text-marmara-teal" dir="ltr">${escapeHtml(rec.id || '-')}</td>
-                        <td class="border-2 border-marmara-navy px-3.5 py-2 font-extrabold text-marmara-navy">${escapeHtml(rec.name)}</td>
-                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-black">
-                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs ${isRepeated ? 'bg-amber-200 text-amber-950 border border-amber-400' : 'bg-marmara-softTeal text-marmara-teal border border-marmara-teal/30'}">
-                                ${monthDaysCount} ${monthDaysCount === 1 ? 'يوم' : 'أيام'}
+                        <td class="border-2 border-marmara-navy px-2 py-2 text-center font-bold">${idx + 1}</td>
+                        <td class="border-2 border-marmara-navy px-2 py-2 text-center font-mono font-black text-marmara-navy" dir="ltr">${escapeHtml(rec.id || '-')}</td>
+                        <td class="border-2 border-marmara-navy px-3 py-2 font-extrabold text-slate-800">${escapeHtml(rec.name)}</td>
+                        <td class="border-2 border-marmara-navy px-2 py-2 text-center">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[11px] ${isRepeat ? 'bg-amber-200 text-amber-950 border border-amber-400' : 'bg-marmara-softTeal text-marmara-tealDark border border-marmara-teal/30'}">
+                                ${daysCount} ${daysCount === 1 ? 'يوم' : 'أيام'}
                             </span>
                         </td>
-                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-mono text-[11px] font-bold text-slate-600" dir="ltr">${escapeHtml(shortDates || '-')}</td>
-                        <td data-hide-on-export="true" class="border-2 border-marmara-navy px-2 py-1.5 text-center bg-white">
-                            <button type="button" onclick="openAttendanceEditModal('${activeMonth}', '${safeKeyJs}')" class="py-1 px-2.5 bg-marmara-softTeal hover:bg-marmara-teal hover:text-white text-marmara-navy border border-marmara-teal/30 rounded-lg text-[11px] font-extrabold transition" title="تعديل الاسم أو الرقم أو الأيام">
+                        <td class="border-2 border-marmara-navy px-2 py-2 text-center font-mono font-bold text-[11px] text-slate-700" dir="ltr">${escapeHtml(shortDays || '-')}</td>
+                        <td data-hide-on-export="true" class="border-2 border-marmara-navy px-2 py-1.5 text-center bg-slate-50/70">
+                            <button type="button" onclick="openAttendanceEditModal('${escapeHtml(mKey)}', '${escapeHtml(rec.key)}')" class="py-1 px-2.5 bg-marmara-navy hover:bg-marmara-teal text-white rounded-lg text-[10px] font-bold transition" title="تعديل بيانات الطالب">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
                         </td>
@@ -2708,13 +2398,92 @@ function doGet(e) {
                     tbody.appendChild(tr);
                 });
             });
+
             fitAttendanceSheetToViewport();
         }
 
+        function openAttendanceEditModal(mKey, studentKey) {
+            const bucket = monthlyAttendanceStore[mKey];
+            const rec = bucket && bucket[studentKey];
+            if (!rec) return;
+
+            document.getElementById('attEditMonthKey').value = mKey;
+            document.getElementById('attEditStudentKey').value = studentKey;
+            document.getElementById('attEditName').value = rec.name || '';
+            document.getElementById('attEditId').value = rec.id || '';
+            document.getElementById('attEditSection').value = rec.section || '';
+            const dayNums = (Array.isArray(rec.dates) ? rec.dates : []).map(d => d.slice(-2)).join(', ');
+            document.getElementById('attEditDaysList').value = dayNums;
+            document.getElementById('attendanceEditModal').classList.remove('hidden');
+        }
+
+        function closeAttendanceEditModal() {
+            document.getElementById('attendanceEditModal').classList.add('hidden');
+        }
+
+        function saveAttendanceEditModal() {
+            const mKey = document.getElementById('attEditMonthKey').value;
+            const oldKey = document.getElementById('attEditStudentKey').value;
+            const bucket = monthlyAttendanceStore[mKey];
+            if (!bucket || !bucket[oldKey]) return;
+
+            const nextName = document.getElementById('attEditName').value.trim();
+            const nextId = toLatinDigits(document.getElementById('attEditId').value.trim());
+            const nextSection = document.getElementById('attEditSection').value.trim() || 'شعب غير محددة';
+            const rawDays = toLatinDigits(document.getElementById('attEditDaysList').value || '');
+
+            const parsedDays = Array.from(new Set(
+                rawDays.split(/[^0-9]+/)
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                    .map(n => Math.min(31, Math.max(1, parseInt(n, 10))))
+                    .filter(n => !isNaN(n))
+            )).sort((a, b) => a - b).map(d => `${mKey}-${String(d).padStart(2, '0')}`);
+
+            delete bucket[oldKey];
+            if (parsedDays.length > 0 && (nextName || nextId)) {
+                const newKey = buildAttendanceStudentKey(nextId, nextName);
+                bucket[newKey] = {
+                    key: newKey,
+                    id: nextId,
+                    name: nextName || `طالب ${nextId}`,
+                    section: nextSection,
+                    dates: parsedDays
+                };
+            }
+
+            saveMonthlyAttendanceStore();
+            closeAttendanceEditModal();
+            renderAttendanceSheetUI();
+            setTimeout(fitAttendanceSheetToViewport, 20);
+            showToast('تم حفظ تعديل بيانات الغياب بنجاح');
+        }
+
+        function deleteAttendanceRecordFromModal() {
+            const mKey = document.getElementById('attEditMonthKey').value;
+            const oldKey = document.getElementById('attEditStudentKey').value;
+            const bucket = monthlyAttendanceStore[mKey];
+            if (bucket && bucket[oldKey]) {
+                delete bucket[oldKey];
+                saveMonthlyAttendanceStore();
+            }
+            closeAttendanceEditModal();
+            renderAttendanceSheetUI();
+            setTimeout(fitAttendanceSheetToViewport, 20);
+            showToast('تم حذف سجل الطالب من الشهر', 'info');
+        }
+
         async function exportAttendanceSheetImage() {
-            const tbody = document.getElementById('attendanceSheetTableBody');
-            if (!tbody || tbody.querySelector('td[colspan="6"]')) {
-                showToast('لا يوجد بيانات في الكشف لتصديرها كصورة', 'error');
+            const mKey = selectedAttendanceMonth || getTodayISOString().slice(0, 7);
+            const dayIso = selectedAttendanceDayDate || getTodayISOString();
+            const bucket = monthlyAttendanceStore[mKey] || {};
+            const allRecs = Object.values(bucket);
+            const visible = attendanceViewScope === 'month'
+                ? allRecs
+                : allRecs.filter(r => Array.isArray(r.dates) && r.dates.includes(dayIso));
+
+            if (visible.length === 0) {
+                showToast('لا توجد بيانات غياب معروضة لتصدير الكشف كصورة', 'error');
                 return;
             }
             if (typeof html2canvas === 'undefined') {
@@ -2725,15 +2494,19 @@ function doGet(e) {
             const sheetEl = document.getElementById('attendanceExportSheet');
             const scalerEl = document.getElementById('attendanceSheetScaler');
             const prevTransform = scalerEl ? scalerEl.style.transform : '';
-            const hiddenExportNodes = Array.from(sheetEl.querySelectorAll('[data-hide-on-export="true"]'));
+            const prevHeight = scalerEl ? scalerEl.style.height : '';
 
-            showProgressModal('جاري تجهيز صورة كشف الغياب الشهري...', 40);
+            showProgressModal('جاري تصدير كشف الغياب كصورة عالية الدقة...', 40);
+            const hiddenNodes = Array.from(sheetEl.querySelectorAll('[data-hide-on-export="true"]'));
+            hiddenNodes.forEach(n => n.classList.add('hidden'));
+            if (scalerEl) {
+                scalerEl.style.transform = 'none';
+                scalerEl.style.height = 'auto';
+            }
+
             try {
-                if (scalerEl) scalerEl.style.transform = 'scale(1)';
-                hiddenExportNodes.forEach(el => el.classList.add('hidden'));
-
-                if (document.fonts && document.fonts.ready) await document.fonts.ready;
                 await waitForImagesLoaded(sheetEl);
+                await new Promise(r => setTimeout(r, 40));
                 const canvas = await html2canvas(sheetEl, {
                     scale: 2,
                     backgroundColor: '#FFFFFF',
@@ -2741,1846 +2514,41 @@ function doGet(e) {
                     logging: false
                 });
                 const link = document.createElement('a');
-                const tag = attendanceViewScope === 'month' ? selectedAttendanceMonth : selectedAttendanceDayDate;
-                link.download = `Marmara_Attendance_${tag || getTodayISOString()}.png`;
+                link.download = `كشف_الغياب_${attendanceViewScope === 'month' ? mKey : dayIso}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
-                hideProgressModal();
-                showToast('تم تنزيل صورة الكشف بنجاح');
+                showToast('تم تحميل صورة الكشف بنجاح!');
             } catch (e) {
-                console.error('Attendance Image Export Error:', e);
-                hideProgressModal();
+                console.error('Attendance image export error:', e);
                 showToast('حدث خطأ أثناء تصدير صورة الكشف', 'error');
             } finally {
-                hiddenExportNodes.forEach(el => el.classList.remove('hidden'));
-                if (scalerEl) scalerEl.style.transform = prevTransform;
+                hiddenNodes.forEach(n => n.classList.remove('hidden'));
+                if (scalerEl) {
+                    scalerEl.style.transform = prevTransform;
+                    scalerEl.style.height = prevHeight;
+                }
                 fitAttendanceSheetToViewport();
+                hideProgressModal();
             }
         }
 
-        function setPreviewSide(side) {
-            previewSide = side;
-            ['both', 'front', 'back'].forEach(s => {
-                const btn = document.getElementById(`prevSideBtn-${s}`);
-                if (!btn) return;
-                btn.className = s === side
-                    ? 'px-3 py-1 rounded-full text-[10px] font-extrabold bg-marmara-navy text-white shadow-sm'
-                    : 'px-3 py-1 rounded-full text-[10px] font-extrabold text-slate-600';
-            });
-            document.getElementById('previewFrontContainer').classList.toggle('hidden', side === 'back');
-            document.getElementById('previewBackContainer').classList.toggle('hidden', side === 'front');
-        }
-
-        function handleIssuePhotoUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            compressPhoto(file, 300, 360, dataUrl => {
-                issueCustomPhoto = dataUrl;
-                document.getElementById('btnResetIssuePhoto').classList.remove('hidden');
-                refreshIssuePreview();
-                showToast('تم رفع صورة الطالب بنجاح');
-            });
-            event.target.value = '';
-        }
-
-        function clearIssueCustomPhoto() {
-            issueCustomPhoto = null;
-            document.getElementById('btnResetIssuePhoto').classList.add('hidden');
-            refreshIssuePreview();
-        }
-
-        function clearIssueCroppedQr() {
-            issueQrImg = '';
-            refreshIssuePreview();
-            showToast('تمت إزالة رمز QR المقصوص من المعاينة', 'info');
-        }
-
-        function handleSingleParentCardImageUpload(event) {
+        function handleAttendanceSignatureUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = e => {
-                const img = new Image();
-                img.onload = async () => {
-                    showToast('جاري قراءة الباركود وقص رمز QR المربع الأصلي...', 'info');
-                    const { id, qrLink, qrCropUrl } = await scanParentCardImage(img);
-                    issueQrImg = qrCropUrl || '';
-                    const finalId = id || toLatinDigits(document.getElementById('issueId').value.trim());
-                    if (id) {
-                        document.getElementById('issueId').value = id;
-                        const dbMatch = findStudentRecordById(id);
-                        if (dbMatch) {
-                            if (dbMatch.name) document.getElementById('issueName').value = dbMatch.name;
-                            if (dbMatch.grade) document.getElementById('issueGrade').value = dbMatch.grade;
-                        }
-                    }
-                    if (qrLink) {
-                        document.getElementById('issueQrLink').value = qrLink;
-                    }
-                    if (finalId) {
-                        upsertStudentRecord({
-                            id: finalId,
-                            name: document.getElementById('issueName').value.trim(),
-                            grade: document.getElementById('issueGrade').value.trim(),
-                            gender: issueGender,
-                            qrLink: qrLink || document.getElementById('issueQrLink').value.trim(),
-                            qrImg: issueQrImg
-                        });
-                        persistStudentDB();
-                        issueMatchedDbId = normalizeId(finalId);
-                        updateIssueMatchBadge(findStudentRecordById(finalId));
-                        refreshAllBrandUI();
-                    }
-                    refreshIssuePreview();
-                    showToast(`تم قص وحفظ رمز QR المربع الأصلي بنجاح${finalId ? ` (الرقم: ${finalId})` : ''}`);
-                };
-                img.src = e.target.result;
+                const src = e.target.result;
+                try {
+                    localStorage.setItem('marmara_manager_signature', src);
+                } catch (err) {}
+                applySignatureImageToUI(src);
+                applySignatureTransformToUI();
+                showToast('تم تحديث وحفظ صورة التوقيع بنجاح');
             };
             reader.readAsDataURL(file);
             event.target.value = '';
         }
 
-        function getIssueFormData() {
-            const idVal = toLatinDigits(document.getElementById('issueId').value.trim()) || '1004';
-            const liveRec = findStudentRecordById(idVal);
-            return {
-                name: document.getElementById('issueName').value.trim() || 'اسم الطالب',
-                id: idVal,
-                grade: document.getElementById('issueGrade').value.trim() || settings.defaultGrade,
-                year: document.getElementById('issueYear').value.trim() || settings.academicYear,
-                gender: issueGender,
-                photo: issueCustomPhoto || getDefaultPhotoByGender(issueGender),
-                qrImg: issueQrImg || (liveRec && liveRec.qrImg) || '',
-                qrLink: document.getElementById('issueQrLink').value.trim() || (liveRec && liveRec.qrLink) || ''
-            };
-        }
-
-        function refreshIssuePreview() {
-            const data = getIssueFormData();
-            const activeType = issueCardType === 'both' ? previewActiveType : issueCardType;
-
-            const titleEl = document.getElementById('previewCardTitle');
-            if (titleEl) {
-                titleEl.textContent = activeType === 'parent' ? 'معاينة بطاقة ولي الأمر / المتابعة (CR80)' : 'معاينة بطاقة الطالب (CR80)';
-            }
-
-            const qrBadge = document.getElementById('issueQrCropBadge');
-            const qrWrap = document.getElementById('issueQrPreviewWrap');
-            const qrImgEl = document.getElementById('issueQrPreviewImg');
-            const btnClearQr = document.getElementById('btnClearIssueQr');
-            if (qrBadge && qrWrap && qrImgEl) {
-                if (data.qrImg) {
-                    qrBadge.textContent = 'مقصوص وجاهز ✓';
-                    qrBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-                    qrImgEl.src = data.qrImg;
-                    qrWrap.classList.remove('hidden');
-                    if (btnClearQr) btnClearQr.classList.remove('hidden');
-                } else if (data.qrLink && /^https?:\/\//i.test(data.qrLink)) {
-                    qrBadge.textContent = 'جاهز من رابط QR ✓';
-                    qrBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-marmara-softTeal text-marmara-teal';
-                    qrImgEl.src = generateQRDataUrl(data.qrLink);
-                    qrWrap.classList.remove('hidden');
-                    if (btnClearQr) btnClearQr.classList.add('hidden');
-                } else {
-                    qrBadge.textContent = 'غير مقصوص بعد';
-                    qrBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
-                    qrWrap.classList.add('hidden');
-                    if (btnClearQr) btnClearQr.classList.add('hidden');
-                }
-            }
-
-            const qrLinkSt = document.getElementById('issueQrLinkStatus');
-            if (qrLinkSt) {
-                qrLinkSt.textContent = data.qrLink ? 'رابط جاهز ✓' : 'بدون رابط';
-                qrLinkSt.className = data.qrLink ? 'text-[10px] font-bold text-marmara-teal' : 'text-[10px] font-bold text-slate-400';
-            }
-
-            const fMount = document.getElementById('livePreviewFrontMount');
-            const bMount = document.getElementById('livePreviewBackMount');
-            if (fMount && bMount) {
-                fMount.innerHTML = '';
-                bMount.innerHTML = '';
-                fMount.appendChild(buildCR80CardElement(activeType, 'front', data));
-                bMount.appendChild(buildCR80CardElement(activeType, 'back', data));
-            }
-        }
-
         /* =====================================================================
-           8. UNIFIED A4 PRINT QUEUE MANAGEMENT
+           6. HIGH-RES CR80 CARD DOM FACTORY (1011 x 638 px = 300 DPI)
            ===================================================================== */
-        function saveQueue() {
-            saveJSON('marmara_unified_queue', printQueue);
-            renderQueueUI();
-        }
-
-        function addIssueToQueue() {
-            const data = getIssueFormData();
-            const typesToAdd = issueCardType === 'both' ? ['student', 'parent'] : [issueCardType];
-            typesToAdd.forEach((ct, i) => {
-                printQueue.push({
-                    uid: 'q_' + Date.now() + '_' + i,
-                    cardType: ct,
-                    id: data.id,
-                    name: data.name,
-                    grade: data.grade,
-                    year: data.year,
-                    gender: data.gender,
-                    photo: data.photo,
-                    qrImg: ct === 'parent' ? data.qrImg : '',
-                    qrLink: ct === 'parent' ? data.qrLink : '',
-                    selected: true
-                });
-            });
-            saveQueue();
-            showToast(issueCardType === 'both' ? 'تمت إضافة بطاقة الطالب وبطاقة ولي الأمر إلى الطابور' : 'تمت إضافة البطاقة إلى طابور الطباعة (A4)');
-        }
-
-        function onQueueSettingsChange() {
-            settings.density = parseInt(document.getElementById('queueDensitySelect').value, 10) || 8;
-            settings.showCropMarks = document.getElementById('queueCropMarksCheck').checked;
-            saveJSON('marmara_unified_settings', settings);
-            renderQueueUI();
-        }
-
-        function renderQueueUI() {
-            const density = settings.density || 8;
-            const selected = printQueue.filter(item => item.selected !== false);
-            const selCount = selected.length;
-
-            document.getElementById('navQueueCount').textContent = printQueue.length;
-            document.getElementById('queueCountsText').textContent = `الإجمالي: ${printQueue.length} • المحدد للطباعة: ${selCount}`;
-
-            const currentSheetFill = selCount === 0 ? 0 : ((selCount - 1) % density) + 1;
-            const totalSheets = Math.ceil(selCount / density);
-            const pct = selCount === 0 ? 0 : Math.round((currentSheetFill / density) * 100);
-
-            document.getElementById('sheetProgressLabel').textContent = `${currentSheetFill} / ${density} بطاقات في الورقة الحالية` + (totalSheets > 1 ? ` (إجمالي ${totalSheets} ورقات A4)` : '');
-            document.getElementById('sheetProgressBar').style.width = `${pct}%`;
-
-            const badge = document.getElementById('sheetProgressBadge');
-            if (selCount === 0) {
-                badge.textContent = 'الطابور فارغ';
-                badge.className = 'text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full';
-            } else if (currentSheetFill === density) {
-                badge.textContent = 'الورقة مكتملة 100% — جاهزة للطباعة بدون هدر!';
-                badge.className = 'text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full';
-            } else {
-                badge.textContent = `متبقي ${density - currentSheetFill} بطاقات لاكتمال الورقة`;
-                badge.className = 'text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full';
-            }
-
-            document.getElementById('queueSelectAll').checked = printQueue.length > 0 && selCount === printQueue.length;
-
-            const listEl = document.getElementById('queueItemsList');
-            const emptyEl = document.getElementById('queueEmptyBox');
-            listEl.innerHTML = '';
-
-            if (printQueue.length === 0) {
-                emptyEl.classList.remove('hidden');
-                return;
-            }
-            emptyEl.classList.add('hidden');
-
-            printQueue.forEach(item => {
-                const isParent = item.cardType === 'parent';
-                const liveMatch = isParent && !item.qrImg ? findStudentRecordById(item.id) : null;
-                const effectiveQr = item.qrImg || (liveMatch && liveMatch.qrImg) || '';
-
-                const row = document.createElement('div');
-                row.className = 'p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 hover:bg-slate-50 transition';
-                row.innerHTML = `
-                    <div class="flex items-center gap-3 min-w-0 flex-1">
-                        <input type="checkbox" ${item.selected !== false ? 'checked' : ''} onchange="toggleQueueSelect('${item.uid}', this.checked)" class="w-4 h-4 accent-marmara-teal rounded cursor-pointer shrink-0">
-                        ${isParent
-                            ? (effectiveQr
-                                ? `<img src="${effectiveQr}" class="w-10 h-10 rounded-lg object-contain border border-marmara-teal bg-white p-0.5 qr-crisp shrink-0" alt="QR">`
-                                : `<div class="w-10 h-10 rounded-lg border border-amber-300 bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-qrcode"></i></div>`)
-                            : `<img src="${item.photo || getDefaultPhotoByGender(item.gender)}" class="w-10 h-12 rounded-lg object-cover border border-marmara-teal/50 bg-slate-100 shrink-0" alt="طالب">`}
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-xs font-extrabold text-marmara-navy truncate">${escapeHtml(item.name)}</span>
-                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isParent ? 'bg-marmara-softTeal text-marmara-teal border border-marmara-teal/30' : 'bg-marmara-navy/10 text-marmara-navy'}">
-                                    ${isParent ? 'بطاقة ولي أمر' : 'بطاقة طالب'}
-                                </span>
-                                ${isParent && !effectiveQr && !item.qrLink ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">بدون QR</span>' : ''}
-                            </div>
-                            <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
-                                <span class="font-mono font-bold text-marmara-teal" dir="ltr">ID: ${escapeHtml(item.id)}</span>
-                                <span>• ${escapeHtml(item.grade || '')}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="exportSingleItemCR80PDF('${item.uid}')" class="py-1.5 px-2.5 bg-marmara-navy/10 hover:bg-marmara-navy hover:text-white text-marmara-navy rounded-lg text-[11px] font-bold transition" title="تحميل PDF فردي">
-                            <i class="fa-solid fa-file-pdf"></i>
-                        </button>
-                        <button type="button" onclick="deleteQueueItem('${item.uid}')" class="py-1.5 px-2.5 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 rounded-lg text-[11px] font-bold transition" title="حذف">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                `;
-                listEl.appendChild(row);
-            });
-        }
-
-        function toggleQueueSelect(uid, checked) {
-            const it = printQueue.find(x => x.uid === uid);
-            if (it) {
-                it.selected = checked;
-                saveQueue();
-            }
-        }
-
-        function toggleSelectAllQueue(checked) {
-            printQueue.forEach(x => x.selected = checked);
-            saveQueue();
-        }
-
-        function deleteQueueItem(uid) {
-            printQueue = printQueue.filter(x => x.uid !== uid);
-            saveQueue();
-            showToast('تم حذف البطاقة من الطابور', 'info');
-        }
-
-        function requestClearQueue() {
-            if (printQueue.length === 0) return;
-            openConfirmModal('مسح طابور الطباعة', `هل أنت متأكد من حذف جميع البطاقات (${printQueue.length} بطاقة)؟`, () => {
-                printQueue = [];
-                saveQueue();
-                showToast('تم تفريغ الطابور بنجاح', 'info');
-            });
-        }
-
-        /* =====================================================================
-           9. EXCEL PARSING & IMPORT TO QUEUE / DB
-           ===================================================================== */
-        function parseExcelFile(file, callback) {
-            const reader = new FileReader();
-            reader.onload = e => {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const wb = XLSX.read(data, { type: 'array' });
-                    const ws = wb.Sheets[wb.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(ws, { raw: false, defval: '' });
-                    const parsed = rows.map(row => {
-                        const keys = Object.keys(row);
-                        const getVal = matchers => {
-                            for (const k of keys) {
-                                const nk = k.replace(/[\s_\-]/g, '').toLowerCase();
-                                if (matchers.some(m => nk.includes(m))) return String(row[k] || '').trim();
-                            }
-                            return '';
-                        };
-                        const id = toLatinDigits(getVal(['رقم', 'كود', 'باركود', 'id', 'code']) || row[keys[0]] || '');
-                        const name = getVal(['اسم', 'طالب', 'name']) || row[keys[1]] || '';
-                        const grade = getVal(['صف', 'فصل', 'شعبة', 'grade', 'class']) || '';
-                        const gender = getVal(['جنس', 'نوع', 'gender', 'sex']) || '';
-                        const qrLink = getVal(['qr', 'رابط', 'link', 'url']) || '';
-                        return { id, name, grade, gender, qrLink };
-                    }).filter(r => r.id || r.name);
-                    callback(parsed);
-                } catch (err) {
-                    showToast('تعذر قراءة ملف Excel، تأكد من صلاحية الملف', 'error');
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function handleExcelImportToQueue(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const selType = document.getElementById('excelQueueCardType').value || 'student';
-            parseExcelFile(file, rows => {
-                if (rows.length === 0) {
-                    showToast('ملف Excel فارغ!', 'error');
-                    return;
-                }
-                const types = selType === 'both' ? ['student', 'parent'] : [selType];
-                let count = 0;
-                rows.forEach((r, idx) => {
-                    const dbMatch = r.id ? findStudentRecordById(r.id) : null;
-                    const g = normalizeGender(r.gender || (dbMatch && dbMatch.gender), 'male');
-                    types.forEach(ct => {
-                        printQueue.push({
-                            uid: 'xls_' + Date.now() + '_' + idx + '_' + ct,
-                            cardType: ct,
-                            id: r.id || String(1000 + idx),
-                            name: r.name || (dbMatch && dbMatch.name) || 'بدون اسم',
-                            grade: r.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade,
-                            year: settings.academicYear,
-                            gender: g,
-                            photo: getDefaultPhotoByGender(g),
-                            qrImg: ct === 'parent' ? ((dbMatch && dbMatch.qrImg) || '') : '',
-                            qrLink: ct === 'parent' ? (r.qrLink || (dbMatch && dbMatch.qrLink) || '') : '',
-                            selected: true
-                        });
-                        count++;
-                    });
-                });
-                saveQueue();
-                showToast(`تمت إضافة ${count} بطاقة من Excel إلى الطابور`);
-            });
-            event.target.value = '';
-        }
-
-        /* =====================================================================
-           10. HIGH-RES CAPTURE, CR80 PDF, A4 DUPLEX PDF & DIRECT PRINT
-           ===================================================================== */
-        function showProgressModal(text, pct) {
-            document.getElementById('progressModal').classList.remove('hidden');
-            document.getElementById('progressModalText').textContent = text;
-            document.getElementById('progressModalBar').style.width = `${Math.max(5, pct)}%`;
-        }
-        function hideProgressModal() {
-            document.getElementById('progressModal').classList.add('hidden');
-        }
-
-        async function waitForImagesLoaded(rootEl) {
-            const imgs = Array.from(rootEl.querySelectorAll('img'));
-            await Promise.all(imgs.map(img => {
-                if (!img.getAttribute('src')) {
-                    img.remove();
-                    return Promise.resolve();
-                }
-                if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-                return new Promise(res => {
-                    const timer = setTimeout(res, 1500);
-                    img.onload = () => { clearTimeout(timer); res(); };
-                    img.onerror = () => { clearTimeout(timer); res(); };
-                });
-            }));
-            imgs.forEach(img => {
-                if (img.isConnected && img.naturalWidth === 0) {
-                    img.style.display = 'none';
-                }
-            });
-        }
-
-        async function captureCR80ToDataUrl(cardType, side, data, mimeType = 'image/png', quality = 0.96) {
-            if (typeof html2canvas === 'undefined') {
-                throw new Error('مكتبة التصوير html2canvas غير محمّلة — تأكد من الاتصال بالإنترنت');
-            }
-            if (document.fonts && document.fonts.ready) {
-                await document.fonts.ready;
-            }
-            const stage = document.getElementById('offscreenCaptureStage');
-            stage.innerHTML = '';
-            const cardEl = buildCR80CardElement(cardType, side, data);
-            stage.appendChild(cardEl);
-            await waitForImagesLoaded(cardEl);
-            await new Promise(r => setTimeout(r, 50));
-
-            const canvas = await html2canvas(cardEl, {
-                scale: 1,
-                width: 1011,
-                height: 638,
-                scrollX: 0,
-                scrollY: 0,
-                backgroundColor: '#FFFFFF',
-                useCORS: true,
-                allowTaint: false,
-                logging: false
-            });
-            stage.innerHTML = '';
-            return canvas.toDataURL(mimeType, quality);
-        }
-
-        function createPrintSlot(imgDataUrl, showMarks) {
-            const slot = document.createElement('div');
-            slot.className = 'print-card-slot';
-            const img = document.createElement('img');
-            img.src = imgDataUrl;
-            slot.appendChild(img);
-            if (showMarks) {
-                ['crop-tl', 'crop-tr', 'crop-bl', 'crop-br'].forEach(cls => {
-                    const m = document.createElement('span');
-                    m.className = `crop-mark ${cls}`;
-                    slot.appendChild(m);
-                });
-            }
-            return slot;
-        }
-
-        function createDomPrintSlot(cardType, side, data, showMarks) {
-            const slot = document.createElement('div');
-            slot.className = 'print-card-slot';
-            const wrap = document.createElement('div');
-            wrap.className = 'print-dom-wrapper';
-            wrap.appendChild(buildCR80CardElement(cardType, side, data));
-            slot.appendChild(wrap);
-            if (showMarks) {
-                ['crop-tl', 'crop-tr', 'crop-bl', 'crop-br'].forEach(cls => {
-                    const m = document.createElement('span');
-                    m.className = `crop-mark ${cls}`;
-                    slot.appendChild(m);
-                });
-            }
-            return slot;
-        }
-
-        async function downloadCurrentPNGs() {
-            const data = getIssueFormData();
-            const ct = issueCardType === 'both' ? previewActiveType : issueCardType;
-            showProgressModal('جاري استخراج صورتي الوجهين بدقة 300 DPI...', 30);
-            try {
-                const frontUrl = await captureCR80ToDataUrl(ct, 'front', data, 'image/png');
-                showProgressModal('جاري استخراج الوجه الخلفي...', 75);
-                const backUrl = await captureCR80ToDataUrl(ct, 'back', data, 'image/png');
-                const a1 = document.createElement('a');
-                a1.download = `${ct}_${data.id}_front.png`;
-                a1.href = frontUrl;
-                a1.click();
-                setTimeout(() => {
-                    const a2 = document.createElement('a');
-                    a2.download = `${ct}_${data.id}_back.png`;
-                    a2.href = backUrl;
-                    a2.click();
-                }, 300);
-                hideProgressModal();
-                showToast('تم تحميل صورتي الوجه الأمامي والخلفي');
-            } catch (e) {
-                console.error('PNG Export Error:', e);
-                hideProgressModal();
-                showToast(`حدث خطأ أثناء تصدير الصور: ${e.message || 'خطأ غير معروف'}`, 'error');
-            }
-        }
-
-        async function exportItemToCR80PDF(cardType, data) {
-            if (!window.jspdf || !window.jspdf.jsPDF) {
-                showToast('مكتبة PDF غير محمّلة — يرجى التأكد من الاتصال بالإنترنت وإعادة المحاولة', 'error');
-                return;
-            }
-            showProgressModal('جاري إنشاء ملف PDF بمقاس CR80 (وجهين)...', 30);
-            try {
-                const fUrl = await captureCR80ToDataUrl(cardType, 'front', data, 'image/jpeg', 0.96);
-                showProgressModal('جاري تجهيز الوجه الخلفي...', 75);
-                const bUrl = await captureCR80ToDataUrl(cardType, 'back', data, 'image/jpeg', 0.96);
-                const { jsPDF } = window.jspdf;
-                const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 53.98] });
-                pdf.addImage(fUrl, 'JPEG', 0, 0, 85.6, 53.98);
-                pdf.addPage([85.6, 53.98], 'landscape');
-                pdf.addImage(bUrl, 'JPEG', 0, 0, 85.6, 53.98);
-                pdf.save(`Marmara_${cardType}_${data.id}.pdf`);
-                hideProgressModal();
-                showToast('تم تحميل ملف PDF بمقاس CR80');
-            } catch (e) {
-                console.error('CR80 PDF Error:', e);
-                hideProgressModal();
-                showToast(`حدث خطأ أثناء إنشاء PDF: ${e.message || 'خطأ غير معروف'}`, 'error');
-            }
-        }
-
-        function downloadCurrentCR80PDF() {
-            const data = getIssueFormData();
-            const ct = issueCardType === 'both' ? previewActiveType : issueCardType;
-            exportItemToCR80PDF(ct, data);
-        }
-
-        function exportSingleItemCR80PDF(uid) {
-            const item = printQueue.find(x => x.uid === uid);
-            if (item) exportItemToCR80PDF(item.cardType, item);
-        }
-
-        async function printCurrentSingleCard() {
-            const data = getIssueFormData();
-            const ct = issueCardType === 'both' ? previewActiveType : issueCardType;
-            const out = document.getElementById('printOutputContainer');
-            out.innerHTML = '';
-            showProgressModal('جاري تجهيز البطاقة للطباعة...', 40);
-            try {
-                const page = document.createElement('div');
-                page.className = 'a4-print-page single-print-mode';
-                try {
-                    const fUrl = await captureCR80ToDataUrl(ct, 'front', data, 'image/png');
-                    const bUrl = await captureCR80ToDataUrl(ct, 'back', data, 'image/png');
-                    page.appendChild(createPrintSlot(fUrl, settings.showCropMarks));
-                    page.appendChild(createPrintSlot(bUrl, settings.showCropMarks));
-                } catch (capErr) {
-                    console.warn('Falling back to direct DOM print:', capErr);
-                    page.appendChild(createDomPrintSlot(ct, 'front', data, settings.showCropMarks));
-                    page.appendChild(createDomPrintSlot(ct, 'back', data, settings.showCropMarks));
-                }
-                out.appendChild(page);
-                await waitForImagesLoaded(out);
-                hideProgressModal();
-                setTimeout(() => window.print(), 250);
-            } catch (e) {
-                console.error('Single Print Error:', e);
-                hideProgressModal();
-                showToast(`حدث خطأ أثناء تجهيز الطباعة: ${e.message || 'خطأ غير معروف'}`, 'error');
-            }
-        }
-
-        async function printQueueDuplexDirect() {
-            const selected = printQueue.filter(x => x.selected !== false);
-            if (selected.length === 0) {
-                showToast('يرجى تحديد بطاقة واحدة على الأقل للطباعة', 'error');
-                return;
-            }
-            const density = settings.density || 8;
-            const out = document.getElementById('printOutputContainer');
-            out.innerHTML = '';
-            showProgressModal(`جاري تجهيز ${selected.length} بطاقة للطباعة على الوجهين...`, 5);
-
-            try {
-                const rendered = [];
-                let useDomFallback = false;
-
-                for (let i = 0; i < selected.length; i++) {
-                    const st = selected[i];
-                    if (!useDomFallback) {
-                        try {
-                            const fUrl = await captureCR80ToDataUrl(st.cardType, 'front', st, 'image/jpeg', 0.95);
-                            const bUrl = await captureCR80ToDataUrl(st.cardType, 'back', st, 'image/jpeg', 0.95);
-                            rendered.push({ fUrl, bUrl, st });
-                        } catch (capErr) {
-                            console.warn('Switching duplex print to direct DOM mode:', capErr);
-                            useDomFallback = true;
-                            rendered.push({ fUrl: null, bUrl: null, st });
-                        }
-                    } else {
-                        rendered.push({ fUrl: null, bUrl: null, st });
-                    }
-                    showProgressModal(`معالجة البطاقة ${i + 1} من ${selected.length}...`, Math.round(((i + 1) / selected.length) * 100));
-                }
-
-                const buildSlot = (item, side) => {
-                    const url = side === 'front' ? item.fUrl : item.bUrl;
-                    return url
-                        ? createPrintSlot(url, settings.showCropMarks)
-                        : createDomPrintSlot(item.st.cardType, side, item.st, settings.showCropMarks);
-                };
-
-                for (let i = 0; i < rendered.length; i += density) {
-                    const batch = rendered.slice(i, i + density);
-                    const fPage = document.createElement('div');
-                    fPage.className = `a4-print-page density-${density}`;
-                    fPage.setAttribute('dir', 'rtl');
-                    batch.forEach(b => fPage.appendChild(buildSlot(b, 'front')));
-                    out.appendChild(fPage);
-
-                    const bPage = document.createElement('div');
-                    bPage.className = `a4-print-page density-${density}`;
-                    bPage.setAttribute('dir', 'rtl');
-                    for (let r = 0; r < batch.length; r += 2) {
-                        const row = batch.slice(r, r + 2);
-                        if (row.length === 2) {
-                            bPage.appendChild(buildSlot(row[1], 'back'));
-                            bPage.appendChild(buildSlot(row[0], 'back'));
-                        } else {
-                            const empty = document.createElement('div');
-                            empty.className = 'print-card-slot';
-                            empty.style.visibility = 'hidden';
-                            bPage.appendChild(empty);
-                            bPage.appendChild(buildSlot(row[0], 'back'));
-                        }
-                    }
-                    out.appendChild(bPage);
-                }
-
-                await waitForImagesLoaded(out);
-                hideProgressModal();
-                setTimeout(() => window.print(), 300);
-            } catch (e) {
-                console.error('Duplex Print Error:', e);
-                hideProgressModal();
-                showToast(`حدث خطأ أثناء تجهيز الطباعة: ${e.message || 'خطأ غير معروف'}`, 'error');
-            }
-        }
-
-        async function exportQueueDuplexPDF() {
-            const selected = printQueue.filter(x => x.selected !== false);
-            if (selected.length === 0) {
-                showToast('يرجى تحديد بطاقة واحدة على الأقل للتصدير', 'error');
-                return;
-            }
-            if (!window.jspdf || !window.jspdf.jsPDF) {
-                showToast('مكتبة PDF غير محمّلة — يرجى التأكد من الاتصال بالإنترنت وإعادة المحاولة', 'error');
-                return;
-            }
-
-            const density = settings.density || 8;
-            const rowsPerPage = density === 10 ? 5 : 4;
-            const cardW = 85.6;
-            const cardH = 53.98;
-            const gapX = density === 10 ? 10 : 12;
-            const gapY = density === 10 ? 3.5 : 10;
-
-            const totalW = (cardW * 2) + gapX;
-            const totalH = (cardH * rowsPerPage) + (gapY * (rowsPerPage - 1));
-            const marginX = (210 - totalW) / 2;
-            const marginY = (297 - totalH) / 2;
-            const rightColX = marginX + cardW + gapX;
-            const leftColX = marginX;
-
-            const { jsPDF } = window.jspdf;
-            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-            const totalSteps = selected.length * 2;
-            let done = 0;
-
-            showProgressModal(`جاري إنشاء ملف A4 Duplex لـ ${selected.length} بطاقة...`, 5);
-
-            const drawMarks = (x, y) => {
-                if (!settings.showCropMarks) return;
-                pdf.setDrawColor(120, 135, 155);
-                pdf.setLineWidth(0.2);
-                const len = 3, off = 1;
-                pdf.line(x - off - len, y, x - off, y); pdf.line(x, y - off - len, x, y - off);
-                pdf.line(x + cardW + off, y, x + cardW + off + len, y); pdf.line(x + cardW, y - off - len, x + cardW, y - off);
-                pdf.line(x - off - len, y + cardH, x - off, y + cardH); pdf.line(x, y + cardH + off, x, y + cardH + off + len);
-                pdf.line(x + cardW + off, y + cardH, x + cardW + off + len, y + cardH); pdf.line(x + cardW, y + cardH + off, x + cardW, y + cardH + off + len);
-            };
-
-            try {
-                for (let b = 0; b < selected.length; b += density) {
-                    const batch = selected.slice(b, b + density);
-                    if (b > 0) pdf.addPage('a4', 'portrait');
-
-                    for (let idx = 0; idx < batch.length; idx++) {
-                        const st = batch[idx];
-                        const row = Math.floor(idx / 2);
-                        const x = (idx % 2 === 0) ? rightColX : leftColX;
-                        const y = marginY + row * (cardH + gapY);
-                        const fImg = await captureCR80ToDataUrl(st.cardType, 'front', st, 'image/jpeg', 0.96);
-                        pdf.addImage(fImg, 'JPEG', x, y, cardW, cardH);
-                        drawMarks(x, y);
-                        done++;
-                        showProgressModal(`تجهيز الوجه الأمامي (${done}/${totalSteps})...`, Math.round((done / totalSteps) * 100));
-                    }
-
-                    pdf.addPage('a4', 'portrait');
-                    for (let idx = 0; idx < batch.length; idx++) {
-                        const st = batch[idx];
-                        const row = Math.floor(idx / 2);
-                        const x = (idx % 2 === 0) ? leftColX : rightColX;
-                        const y = marginY + row * (cardH + gapY);
-                        const bImg = await captureCR80ToDataUrl(st.cardType, 'back', st, 'image/jpeg', 0.96);
-                        pdf.addImage(bImg, 'JPEG', x, y, cardW, cardH);
-                        drawMarks(x, y);
-                        done++;
-                        showProgressModal(`تجهيز الوجه الخلفي المتطابق (${done}/${totalSteps})...`, Math.round((done / totalSteps) * 100));
-                    }
-                }
-                pdf.save(`Marmara_A4_Duplex_${selected.length}_Cards.pdf`);
-                hideProgressModal();
-                showToast('تم تحميل ملف PDF للطباعة على الوجهين بنجاح!');
-            } catch (e) {
-                console.error('Duplex PDF Error:', e);
-                hideProgressModal();
-                showToast(`حدث خطأ أثناء توليد ملف PDF: ${e.message || 'خطأ غير معروف'}`, 'error');
-            }
-        }
-
-        /* =====================================================================
-           11. TAB 2: SMART PARENT CARDS ARCHIVER (CODE 39 + SQUARE QR CROP)
-           ===================================================================== */
-        const CODE39_MAP = {
-            'nnnwwnwnn': '0', 'wnnwnnnnw': '1', 'nnwwnnnnw': '2', 'wnwwnnnnn': '3',
-            'nnnwwnnnw': '4', 'wnnwwnnnn': '5', 'nnwwwnnnn': '6', 'nnnwnnwnw': '7',
-            'wnnwnnwnn': '8', 'nnwwnnwnn': '9', 'wnnnnwnnw': 'A', 'nnwnnwnnw': 'B',
-            'wnwnnwnnn': 'C', 'nnnnwwnnw': 'D', 'wnnnwwnnn': 'E', 'nnwnwwnnn': 'F',
-            'nnnnnwwnw': 'G', 'wnnnnwwnn': 'H', 'nnwnnwwnn': 'I', 'nnnnwwwnn': 'J',
-            'wnnnnnnww': 'K', 'nnwnnnnww': 'L', 'wnwnnnnwn': 'M', 'nnnnwnnww': 'N',
-            'wnnnwnnwn': 'O', 'nnwnwnnwn': 'P', 'nnnnnnwww': 'Q', 'wnnnnnwwn': 'R',
-            'nnwnnnwwn': 'S', 'nnnnwnwwn': 'T', 'wwnnnnnnw': 'U', 'nwwnnnnnw': 'V',
-            'wwwnnnnnn': 'W', 'nwnnwnnnw': 'X', 'wwnnwnnnn': 'Y', 'nwwnwnnnn': 'Z',
-            'nwnnnnwnw': '-', 'wwnnnnwnn': '.', 'nwwnnnwnn': ' ', 'nwnnwnwnn': '*'
-        };
-
-        function decodeCode39FromScanline(binaryRow) {
-            const runs = [];
-            let i = 0;
-            const n = binaryRow.length;
-            while (i < n && binaryRow[i] === 0) i++;
-            while (i < n) {
-                const val = binaryRow[i];
-                const start = i;
-                while (i < n && binaryRow[i] === val) i++;
-                runs.push({ val, len: i - start });
-            }
-            if (runs.length > 0 && runs[runs.length - 1].val === 0) runs.pop();
-            if (runs.length < 29) return null;
-
-            const decodeChar = seg => {
-                const sorted = [...seg].sort((a, b) => a - b);
-                if (sorted[6] <= sorted[5]) return null;
-                const thresh = (sorted[5] + sorted[6]) / 2;
-                const pattern = seg.map(len => (len > thresh ? 'w' : 'n')).join('');
-                return CODE39_MAP[pattern] || null;
-            };
-
-            const tryDecodeSliding = arr => {
-                if (arr.length < 29) return null;
-                for (let startIdx = 0; startIdx <= arr.length - 29; startIdx++) {
-                    if (arr[startIdx].val !== 1) continue;
-                    const firstCh = decodeChar(arr.slice(startIdx, startIdx + 9).map(r => r.len));
-                    if (firstCh !== '*') continue;
-                    let decoded = '';
-                    let pos = startIdx + 10;
-                    while (pos + 9 <= arr.length && arr[pos].val === 1) {
-                        const ch = decodeChar(arr.slice(pos, pos + 9).map(r => r.len));
-                        if (!ch) break;
-                        if (ch === '*') {
-                            if (decoded.length >= 1) return decoded.trim();
-                            break;
-                        }
-                        decoded += ch;
-                        pos += 10;
-                    }
-                }
-                return null;
-            };
-
-            return tryDecodeSliding(runs) || tryDecodeSliding([...runs].reverse());
-        }
-
-        function createCleanColorIsolatedCanvas(img, xPct, yPct, wPct, hPct, scale = 1, threshold = 115) {
-            const sx = Math.max(0, Math.floor(img.width * xPct));
-            const sy = Math.max(0, Math.floor(img.height * yPct));
-            const sw = Math.max(1, Math.min(img.width - sx, Math.floor(img.width * wPct)));
-            const sh = Math.max(1, Math.min(img.height - sy, Math.floor(img.height * hPct)));
-
-            const c = document.createElement('canvas');
-            c.width = Math.max(1, Math.round(sw * scale));
-            c.height = Math.max(1, Math.round(sh * scale));
-            const ctx = c.getContext('2d', { willReadFrequently: true });
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, c.width, c.height);
-            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-
-            const imgData = ctx.getImageData(0, 0, c.width, c.height);
-            const d = imgData.data;
-            for (let p = 0; p < d.length; p += 4) {
-                const r = d[p], g = d[p + 1], b = d[p + 2];
-                const maxCh = Math.max(r, g, b);
-                const isTealish = (g > r + 20 && b > r + 15);
-                const isBlack = (!isTealish && maxCh < threshold);
-                const v = isBlack ? 0 : 255;
-                d[p] = v; d[p + 1] = v; d[p + 2] = v; d[p + 3] = 255;
-            }
-            ctx.putImageData(imgData, 0, 0);
-            return c;
-        }
-
-        function padCanvasWithQuietZone(srcCanvas, padPx = 36) {
-            const out = document.createElement('canvas');
-            out.width = srcCanvas.width + padPx * 2;
-            out.height = srcCanvas.height + padPx * 2;
-            const ctx = out.getContext('2d');
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, out.width, out.height);
-            ctx.drawImage(srcCanvas, padPx, padPx);
-            return out;
-        }
-
-        function createCleanBarcodeCrop(img) {
-            const c = createCleanColorIsolatedCanvas(img, 0.04, 0.58, 0.36, 0.28, 1, 125);
-            return c.toDataURL('image/png');
-        }
-
-        function createCleanQrCrop(img, qrLocation, cropRegion) {
-            const cleanReg = createCleanColorIsolatedCanvas(
-                img,
-                cropRegion.xPct,
-                cropRegion.yPct,
-                cropRegion.wPct,
-                cropRegion.hPct,
-                1,
-                125
-            );
-
-            let minX = cleanReg.width, minY = cleanReg.height, maxX = 0, maxY = 0;
-
-            if (qrLocation) {
-                const pts = [
-                    qrLocation.topLeftCorner,
-                    qrLocation.topRightCorner,
-                    qrLocation.bottomLeftCorner,
-                    qrLocation.bottomRightCorner
-                ].filter(Boolean);
-                if (pts.length === 4) {
-                    pts.forEach(p => {
-                        if (p.x < minX) minX = Math.floor(p.x);
-                        if (p.y < minY) minY = Math.floor(p.y);
-                        if (p.x > maxX) maxX = Math.ceil(p.x);
-                        if (p.y > maxY) maxY = Math.ceil(p.y);
-                    });
-                }
-            }
-
-            if (maxX <= minX || maxY <= minY) {
-                const ctx = cleanReg.getContext('2d', { willReadFrequently: true });
-                const data = ctx.getImageData(0, 0, cleanReg.width, cleanReg.height).data;
-                const xStart = Math.floor(cleanReg.width * 0.05);
-                const xEnd = Math.floor(cleanReg.width * 0.95);
-                const yStart = Math.floor(cleanReg.height * 0.05);
-                const yEnd = Math.floor(cleanReg.height * 0.95);
-                for (let y = yStart; y < yEnd; y++) {
-                    for (let x = xStart; x < xEnd; x++) {
-                        if (data[(y * cleanReg.width + x) * 4] < 128) {
-                            if (x < minX) minX = x;
-                            if (x > maxX) maxX = x;
-                            if (y < minY) minY = y;
-                            if (y > maxY) maxY = y;
-                        }
-                    }
-                }
-            }
-
-            if (maxX <= minX || maxY <= minY) {
-                minX = 0; minY = 0; maxX = cleanReg.width; maxY = cleanReg.height;
-            }
-
-            const bw = maxX - minX + 1;
-            const bh = maxY - minY + 1;
-            const side = Math.max(bw, bh);
-            const cx = (minX + maxX) / 2;
-            const cy = (minY + maxY) / 2;
-            const pad = Math.max(10, Math.round(side * 0.08));
-            const outSize = 360;
-
-            const out = document.createElement('canvas');
-            out.width = outSize;
-            out.height = outSize;
-            const octx = out.getContext('2d');
-            octx.fillStyle = '#FFFFFF';
-            octx.fillRect(0, 0, outSize, outSize);
-            octx.imageSmoothingEnabled = false;
-
-            const srcX = Math.max(0, Math.round(cx - side / 2));
-            const srcY = Math.max(0, Math.round(cy - side / 2));
-            const srcW = Math.min(cleanReg.width - srcX, side);
-            const srcH = Math.min(cleanReg.height - srcY, side);
-            const drawMargin = Math.round((pad / (side + pad * 2)) * outSize);
-            const drawArea = outSize - drawMargin * 2;
-            octx.drawImage(cleanReg, srcX, srcY, srcW, srcH, drawMargin, drawMargin, drawArea, drawArea);
-            return out.toDataURL('image/png');
-        }
-
-        async function decodeBarcodeFromCard(img) {
-            const scale = img.width < 1100 ? 2 : 1.25;
-            const cleanBars = createCleanColorIsolatedCanvas(img, 0.045, 0.59, 0.35, 0.20, scale, 125);
-            const ctx = cleanBars.getContext('2d', { willReadFrequently: true });
-            const w = cleanBars.width;
-            const h = cleanBars.height;
-            const imgData = ctx.getImageData(0, 0, w, h).data;
-
-            const votes = {};
-            for (let s = 1; s <= 16; s++) {
-                const y = Math.floor((h * s) / 17);
-                const row = new Uint8Array(w);
-                for (let x = 0; x < w; x++) {
-                    row[x] = imgData[(y * w + x) * 4] < 128 ? 1 : 0;
-                }
-                const decoded = decodeCode39FromScanline(row);
-                if (decoded && /^[0-9A-Za-z\-]+$/.test(decoded)) {
-                    const clean = decoded.replace(/^\*|\*$/g, '').trim();
-                    if (clean) votes[clean] = (votes[clean] || 0) + 1;
-                }
-            }
-            const sortedVotes = Object.entries(votes).sort((a, b) => b[1] - a[1]);
-            if (sortedVotes.length > 0) return sortedVotes[0][0];
-
-            const padded = padCanvasWithQuietZone(cleanBars, 40);
-            if ('BarcodeDetector' in window) {
-                try {
-                    const detector = new BarcodeDetector({ formats: ['code_39', 'code_128', 'itf', 'ean_13'] });
-                    const results = await detector.detect(padded);
-                    if (results && results.length > 0 && results[0].rawValue) {
-                        const val = results[0].rawValue.replace(/[\*\s]/g, '').trim();
-                        if (val) return val;
-                    }
-                } catch (e) {}
-            }
-
-            if (zxingReader) {
-                try {
-                    const res = await zxingReader.decodeFromImageUrl(padded.toDataURL('image/png'));
-                    if (res && res.text) {
-                        const val = res.text.replace(/[\*\s]/g, '').trim();
-                        if (val) return val;
-                    }
-                } catch (e) {}
-            }
-
-            return '';
-        }
-
-        async function scanParentCardImage(img) {
-            const id = await decodeBarcodeFromCard(img);
-
-            const qrRegion = { xPct: 0.77, yPct: 0.36, wPct: 0.21, hPct: 0.31 };
-            let qrLink = '';
-            let qrLoc = null;
-
-            const tryQrInRegion = reg => {
-                const c = createCleanColorIsolatedCanvas(img, reg.xPct, reg.yPct, reg.wPct, reg.hPct, 1, 130);
-                if (typeof jsQR === 'undefined') return null;
-                const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
-                return jsQR(d.data, d.width, d.height, { inversionAttempts: 'attemptBoth' });
-            };
-
-            let qrRes = tryQrInRegion(qrRegion);
-            if (qrRes && qrRes.data) {
-                qrLink = qrRes.data.trim();
-                qrLoc = qrRes.location;
-            } else {
-                const widerRegion = { xPct: 0.72, yPct: 0.30, wPct: 0.27, hPct: 0.45 };
-                qrRes = tryQrInRegion(widerRegion);
-                if (qrRes && qrRes.data) {
-                    qrLink = qrRes.data.trim();
-                    qrLoc = qrRes.location;
-                }
-            }
-
-            const qrCropUrl = createCleanQrCrop(img, qrLoc, qrRegion);
-            const barcodeCropUrl = createCleanBarcodeCrop(img);
-
-            return { id, qrLink, qrCropUrl, barcodeCropUrl };
-        }
-
-        function handleArchiverExcelUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            parseExcelFile(file, rows => {
-                archiverExcelMap.clear();
-                rows.forEach(r => {
-                    const norm = normalizeId(r.id);
-                    if (norm) archiverExcelMap.set(norm, r);
-                });
-                const badge = document.getElementById('archiverExcelBadge');
-                badge.textContent = `تم تحميل ${archiverExcelMap.size} طالب ✓`;
-                badge.className = 'text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full';
-
-                archiverItems.forEach(it => {
-                    if (it.id) {
-                        const match = archiverExcelMap.get(normalizeId(it.id));
-                        if (match) {
-                            if (match.name) it.name = match.name;
-                            if (match.grade) it.grade = match.grade;
-                            if (match.gender) it.gender = normalizeGender(match.gender, 'male');
-                        }
-                    }
-                });
-                if (archiverItems.length > 0) {
-                    saveArchiverToLocalDB(true);
-                    renderArchiverTable();
-                }
-                showToast(`تم تحميل ${archiverExcelMap.size} طالب من Excel للمطابقة التلقائية`);
-            });
-            event.target.value = '';
-        }
-
-        function handleArchiverDrop(event) {
-            event.preventDefault();
-            document.getElementById('archiverDropZone').classList.remove('border-marmara-teal', 'bg-marmara-softTeal');
-            if (event.dataTransfer && event.dataTransfer.files) {
-                processArchiverImages(event.dataTransfer.files);
-            }
-        }
-
-        function handleArchiverFilesInput(event) {
-            if (event.target && event.target.files) {
-                processArchiverImages(event.target.files);
-            }
-            event.target.value = '';
-        }
-
-        async function processArchiverImages(fileList) {
-            const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
-            if (files.length === 0) {
-                showToast('لم يتم العثور على صور صالحة في التحديد', 'error');
-                return;
-            }
-
-            const progBox = document.getElementById('archiverProgressBox');
-            const progBar = document.getElementById('archiverProgressBar');
-            const progCount = document.getElementById('archiverProgressCount');
-            progBox.classList.remove('hidden');
-
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                progCount.textContent = `${i + 1} / ${files.length}`;
-                progBar.style.width = `${Math.round(((i + 1) / files.length) * 100)}%`;
-
-                await new Promise(resolve => {
-                    const reader = new FileReader();
-                    reader.onload = e => {
-                        const dataUrl = e.target.result;
-                        const img = new Image();
-                        img.onload = async () => {
-                            await new Promise(r => setTimeout(r, 15));
-                            const { id, qrLink, qrCropUrl, barcodeCropUrl } = await scanParentCardImage(img);
-                            const exMatch = id ? (archiverExcelMap.get(normalizeId(id)) || findStudentRecordById(id)) : null;
-
-                            const tCan = document.createElement('canvas');
-                            const ratio = Math.min(1, 420 / img.width);
-                            tCan.width = Math.round(img.width * ratio);
-                            tCan.height = Math.round(img.height * ratio);
-                            tCan.getContext('2d').drawImage(img, 0, 0, tCan.width, tCan.height);
-
-                            archiverItems.push({
-                                uid: 'arc_' + Date.now() + '_' + i,
-                                filename: file.name,
-                                thumbUrl: tCan.toDataURL('image/jpeg', 0.72),
-                                barcodeCropUrl,
-                                qrCropUrl,
-                                id: id || '',
-                                name: (exMatch && exMatch.name) || '',
-                                grade: (exMatch && exMatch.grade) || settings.defaultGrade,
-                                gender: normalizeGender(exMatch && exMatch.gender, 'male'),
-                                qrLink: qrLink || (exMatch && exMatch.qrLink) || ''
-                            });
-                            resolve();
-                        };
-                        img.onerror = () => resolve();
-                        img.src = dataUrl;
-                    };
-                    reader.onerror = () => resolve();
-                    reader.readAsDataURL(file);
-                });
-            }
-
-            progBox.classList.add('hidden');
-            document.getElementById('archiverResultsPanel').classList.remove('hidden');
-            renderArchiverTable();
-
-            const stats = saveArchiverToLocalDB(true);
-            syncCurrentIssueIdFromDB(false);
-            showToast(`تمت أرشفة ${files.length} بطاقة وحفظ ${stats.count} سجل (${stats.qrSavedCount} رمز QR مقصوص) تلقائياً!`);
-        }
-
-        function setArchiverFilter(f) {
-            archiverFilter = f;
-            ['all', 'review', 'ready'].forEach(k => {
-                const btn = document.getElementById(`arcFilter-${k}`);
-                if (!btn) return;
-                btn.className = k === f
-                    ? 'px-3 py-1 rounded-lg bg-marmara-navy text-white'
-                    : 'px-3 py-1 rounded-lg text-slate-600 hover:bg-slate-100';
-            });
-            renderArchiverTable();
-        }
-
-        function renderArchiverTable() {
-            const total = archiverItems.length;
-            const ready = archiverItems.filter(it => it.id && it.qrCropUrl).length;
-            const review = total - ready;
-
-            document.getElementById('arcMetricTotal').textContent = `الإجمالي: ${total}`;
-            document.getElementById('arcMetricReady').textContent = `مكتمل (ID + QR): ${ready}`;
-            document.getElementById('arcMetricReview').textContent = `تحتاج مراجعة: ${review}`;
-
-            const tbody = document.getElementById('archiverTableBody');
-            tbody.innerHTML = '';
-
-            archiverItems.forEach((it, idx) => {
-                const isReady = Boolean(it.id && it.qrCropUrl);
-                if (archiverFilter === 'ready' && !isReady) return;
-                if (archiverFilter === 'review' && isReady) return;
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 transition';
-                tr.innerHTML = `
-                    <td class="p-3 font-mono font-bold text-slate-400">${idx + 1}</td>
-                    <td class="p-3">
-                        <img src="${it.thumbUrl}" onclick="openReviewModal(${idx})" class="w-20 h-12 object-cover rounded-lg border border-slate-200 cursor-pointer hover:ring-2 hover:ring-marmara-teal" alt="بطاقة">
-                    </td>
-                    <td class="p-3 font-mono font-black text-sm ${it.id ? 'text-marmara-teal' : 'text-red-500'}" dir="ltr">${escapeHtml(it.id || 'لم يُقرأ')}</td>
-                    <td class="p-3">
-                        <div class="font-extrabold text-marmara-navy">${escapeHtml(it.name || 'غير مطابق مع Excel')}</div>
-                        <div class="text-[10px] text-slate-500">${escapeHtml(it.grade || '')}</div>
-                    </td>
-                    <td class="p-3 text-center">
-                        ${it.qrCropUrl ? `<img src="${it.qrCropUrl}" class="w-12 h-12 mx-auto rounded-lg border border-slate-200 bg-white p-0.5 object-contain qr-crisp" alt="QR">` : '<span class="text-red-500 font-bold">مفقود</span>'}
-                    </td>
-                    <td class="p-3 text-center">
-                        ${isReady
-                            ? '<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">مكتمل ✓</span>'
-                            : '<span class="bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">تحتاج مراجعة</span>'}
-                    </td>
-                    <td class="p-3 text-center">
-                        <button type="button" onclick="openReviewModal(${idx})" class="py-1.5 px-3 bg-marmara-navy hover:bg-marmara-teal text-white rounded-lg text-[11px] font-bold transition">تعديل</button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function openReviewModal(idx) {
-            if (idx < 0 || idx >= archiverItems.length) return;
-            reviewModalIndex = idx;
-            const it = archiverItems[idx];
-            document.getElementById('revModalTitle').textContent = `مراجعة البطاقة #${idx + 1}`;
-            document.getElementById('revModalCounter').textContent = `${idx + 1} / ${archiverItems.length}`;
-            document.getElementById('revOriginalImg').src = it.thumbUrl;
-            document.getElementById('revBarcodeCropImg').src = it.barcodeCropUrl || it.thumbUrl;
-            document.getElementById('revQrCropImg').src = it.qrCropUrl || '';
-            document.getElementById('revInputId').value = it.id || '';
-            document.getElementById('revInputName').value = it.name || '';
-            document.getElementById('revInputGrade').value = it.grade || settings.defaultGrade;
-            document.getElementById('revInputQr').value = it.qrLink || '';
-            document.getElementById('archiverReviewModal').classList.remove('hidden');
-            document.getElementById('revInputId').focus();
-        }
-
-        function onReviewIdInput() {
-            const val = toLatinDigits(document.getElementById('revInputId').value.trim());
-            const norm = normalizeId(val);
-            if (!norm) return;
-            const match = archiverExcelMap.get(norm) || findStudentRecordById(val);
-            if (match) {
-                if (match.name) document.getElementById('revInputName').value = match.name;
-                if (match.grade) document.getElementById('revInputGrade').value = match.grade;
-            }
-        }
-
-        function saveCurrentReviewInputs() {
-            const it = archiverItems[reviewModalIndex];
-            if (!it) return;
-            it.id = toLatinDigits(document.getElementById('revInputId').value.trim());
-            it.name = document.getElementById('revInputName').value.trim();
-            it.grade = document.getElementById('revInputGrade').value.trim() || settings.defaultGrade;
-            it.qrLink = document.getElementById('revInputQr').value.trim();
-            if (it.id) {
-                upsertStudentRecord({
-                    id: it.id,
-                    name: it.name,
-                    grade: it.grade,
-                    gender: it.gender || 'male',
-                    qrLink: it.qrLink,
-                    qrImg: it.qrCropUrl || ''
-                });
-                persistStudentDB();
-                refreshAllBrandUI();
-            }
-        }
-
-        function saveAndNextReview() {
-            saveCurrentReviewInputs();
-            renderArchiverTable();
-            if (reviewModalIndex + 1 < archiverItems.length) {
-                openReviewModal(reviewModalIndex + 1);
-            } else {
-                closeReviewModal();
-                showToast('تم الانتهاء من مراجعة جميع البطاقات وحفظها');
-            }
-        }
-
-        function saveAndCloseReview() {
-            saveCurrentReviewInputs();
-            renderArchiverTable();
-            closeReviewModal();
-            showToast('تم حفظ التعديلات في قاعدة البيانات');
-        }
-
-        function navigateReviewModal(delta) {
-            saveCurrentReviewInputs();
-            const next = reviewModalIndex + delta;
-            if (next >= 0 && next < archiverItems.length) openReviewModal(next);
-        }
-
-        function closeReviewModal() {
-            document.getElementById('archiverReviewModal').classList.add('hidden');
-        }
-
-        function saveArchiverToLocalDB(silent = false) {
-            let count = 0;
-            let qrSavedCount = 0;
-            archiverItems.forEach(it => {
-                if (!it.id) return;
-                const rec = {
-                    id: it.id,
-                    name: it.name || '',
-                    grade: it.grade || settings.defaultGrade,
-                    gender: it.gender || 'male',
-                    qrLink: it.qrLink || '',
-                    qrImg: it.qrCropUrl || ''
-                };
-                if (rec.qrImg) qrSavedCount++;
-                upsertStudentRecord(rec);
-                count++;
-            });
-            persistStudentDB();
-            refreshAllBrandUI();
-            if (!silent) {
-                showToast(`تم حفظ ${count} سجل (${qrSavedCount} مع رمز QR المربع المقصوص) في القاعدة المحلية`);
-            }
-            return { count, qrSavedCount };
-        }
-
-        function sendArchiverReadyToQueue() {
-            const ready = archiverItems.filter(it => it.id && it.qrCropUrl);
-            if (ready.length === 0) {
-                showToast('لا توجد بطاقات مكتملة (ID + QR) لإرسالها للطابور', 'error');
-                return;
-            }
-            saveArchiverToLocalDB(true);
-            ready.forEach((it, idx) => {
-                printQueue.push({
-                    uid: 'arcq_' + Date.now() + '_' + idx,
-                    cardType: 'parent',
-                    id: it.id,
-                    name: it.name || `طالب ${it.id}`,
-                    grade: it.grade || settings.defaultGrade,
-                    year: settings.academicYear,
-                    gender: it.gender || 'male',
-                    photo: getDefaultPhotoByGender(it.gender),
-                    qrImg: it.qrCropUrl,
-                    qrLink: it.qrLink || '',
-                    selected: true
-                });
-            });
-            saveQueue();
-            switchTab('issue');
-            showToast(`تم إرسال ${ready.length} بطاقة ولي أمر إلى طابور الطباعة A4`);
-        }
-
-        function exportArchiverCleanExcel() {
-            if (archiverItems.length === 0) return;
-            const rows = archiverItems.map(it => ({
-                'رقم الطالب': it.id || '',
-                'اسم الطالب': it.name || '',
-                'الصف الدراسي': it.grade || '',
-                'الجنس': it.gender === 'female' ? 'أنثى' : 'ذكر',
-                'رابط QR': it.qrLink || ''
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Students');
-            XLSX.writeFile(wb, 'Marmara_Clean_Archive.xlsx');
-            showToast('تم تصدير ملف Excel النظيف');
-        }
-
-        async function uploadArchiverToGoogleSheets() {
-            if (!settings.scriptUrl) {
-                showToast('يرجى إضافة رابط Google Apps Script في الإعدادات أولاً', 'error');
-                return;
-            }
-            const valid = archiverItems.filter(it => it.id);
-            if (valid.length === 0) return;
-            showToast('جاري رفع السجلات إلى Google Sheets...', 'info');
-            try {
-                await fetch(settings.scriptUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'syncStudents',
-                        students: valid.map(it => ({
-                            id: it.id,
-                            name: it.name || '',
-                            grade: it.grade || settings.defaultGrade,
-                            gender: it.gender || 'male',
-                            qrLink: it.qrLink || ''
-                        }))
-                    })
-                });
-                showToast(`تم إرسال ${valid.length} سجل إلى Google Sheets`);
-            } catch (e) {
-                showToast('حدث خطأ أثناء الرفع السحابي', 'error');
-            }
-        }
-
-        function clearArchiverSession() {
-            archiverItems = [];
-            document.getElementById('archiverResultsPanel').classList.add('hidden');
-            showToast('تم تفريغ جلسة الأرشفة (البيانات المحفوظة بالقاعدة باقية)', 'info');
-        }
-
-        /* =====================================================================
-           12. TAB 3: PORTAL & INCOMING LOST CARD REQUESTS
-           ===================================================================== */
-        function buildPortalLink() {
-            const base = window.location.href.split('?')[0];
-            let url = `${base}?mode=portal`;
-            if (settings.scriptUrl) url += `&api=${encodeURIComponent(settings.scriptUrl)}`;
-            return url;
-        }
-
-        function updatePortalLinkDisplay() {
-            const el = document.getElementById('portalUrlInputDisplay');
-            if (el) el.value = buildPortalLink();
-        }
-
-        function copyPortalLink() {
-            copyTextSafe(buildPortalLink());
-        }
-
-        function sharePortalWhatsApp() {
-            const link = buildPortalLink();
-            const text = `السلام عليكم، لطلب بطاقة بدل فاقد (طالب أو ولي أمر) من مؤسسة مرمرة التعليمية يرجى تعبئة النموذج عبر الرابط التالي:\n${link}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-        }
-
-        function openPortalPreviewTab() {
-            window.open(buildPortalLink(), '_blank');
-        }
-
-        function renderRequestsTable() {
-            const badge = document.getElementById('navReqCount');
-            if (badge) {
-                badge.textContent = localRequests.length;
-                badge.classList.toggle('hidden', localRequests.length === 0);
-            }
-            const empty = document.getElementById('requestsEmptyState');
-            const wrap = document.getElementById('requestsTableWrap');
-            const tbody = document.getElementById('requestsTableBody');
-            if (!tbody) return;
-
-            if (localRequests.length === 0) {
-                empty.classList.remove('hidden');
-                wrap.classList.add('hidden');
-                return;
-            }
-            empty.classList.add('hidden');
-            wrap.classList.remove('hidden');
-            tbody.innerHTML = '';
-
-            localRequests.forEach(req => {
-                const dbMatch = findStudentRecordById(req.id);
-                const hasQr = Boolean(dbMatch && (dbMatch.qrImg || dbMatch.qrLink));
-                const typeLabels = { student: 'بطاقة طالب', parent: 'بطاقة ولي أمر', both: 'الاثنتين معاً' };
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50';
-                tr.innerHTML = `
-                    <td class="p-3 font-extrabold text-marmara-navy">${escapeHtml(req.name)}</td>
-                    <td class="p-3 font-mono font-bold text-marmara-teal" dir="ltr">${escapeHtml(req.id)}</td>
-                    <td class="p-3">${escapeHtml(req.grade || '')}</td>
-                    <td class="p-3"><span class="bg-slate-100 text-marmara-navy px-2.5 py-0.5 rounded-full text-[10px] font-bold">${typeLabels[req.cardType] || 'بطاقة طالب'}</span></td>
-                    <td class="p-3 text-center">
-                        ${hasQr
-                            ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-bold">متوفر ✓</span>'
-                            : '<span class="bg-slate-100 text-slate-400 px-2 py-0.5 rounded-full text-[10px] font-bold">غير محفوظ</span>'}
-                    </td>
-                    <td class="p-3 text-center flex items-center justify-center gap-1.5">
-                        <button type="button" onclick="queueIncomingRequest('${req.requestId}')" class="py-1.5 px-3 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-lg text-[11px] font-bold">إضافة للطابور</button>
-                        <button type="button" onclick="deleteIncomingRequest('${req.requestId}')" class="py-1.5 px-2.5 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-trash-can"></i></button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function queueIncomingRequest(reqId) {
-            const req = localRequests.find(r => r.requestId === reqId);
-            if (!req) return;
-            const dbMatch = findStudentRecordById(req.id);
-            const g = normalizeGender(req.gender || (dbMatch && dbMatch.gender), 'male');
-            const types = req.cardType === 'both' ? ['student', 'parent'] : [req.cardType || 'student'];
-
-            types.forEach((ct, i) => {
-                printQueue.push({
-                    uid: 'reqq_' + Date.now() + '_' + i,
-                    cardType: ct,
-                    id: toLatinDigits(req.id),
-                    name: req.name || (dbMatch && dbMatch.name) || 'بدون اسم',
-                    grade: req.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade,
-                    year: settings.academicYear,
-                    gender: g,
-                    photo: req.photo || getDefaultPhotoByGender(g),
-                    qrImg: ct === 'parent' ? ((dbMatch && dbMatch.qrImg) || '') : '',
-                    qrLink: ct === 'parent' ? ((dbMatch && dbMatch.qrLink) || '') : '',
-                    selected: true
-                });
-            });
-            saveQueue();
-            showToast('تمت إضافة الطلب إلى طابور الطباعة مع جلب الـ QR تلقائياً');
-        }
-
-        function deleteIncomingRequest(reqId) {
-            localRequests = localRequests.filter(r => r.requestId !== reqId);
-            saveJSON('marmara_unified_requests', localRequests);
-            renderRequestsTable();
-        }
-
-        function requestClearIncomingRequests() {
-            if (localRequests.length === 0) return;
-            openConfirmModal('مسح الطلبات الواردة', 'هل أنت متأكد من مسح قائمة الطلبات الواردة المحلية؟', () => {
-                localRequests = [];
-                saveJSON('marmara_unified_requests', localRequests);
-                renderRequestsTable();
-            });
-        }
-
-        async function pullRequestsFromGoogleSheets() {
-            if (!settings.scriptUrl) {
-                showToast('يرجى حفظ رابط Google Apps Script في الإعدادات أولاً', 'error');
-                return;
-            }
-            showToast('جاري جلب الطلبات من Google Sheets...', 'info');
-            try {
-                const res = await fetch(`${settings.scriptUrl}?type=requests`);
-                const data = await res.json();
-                if (data && Array.isArray(data.requests)) {
-                    const existingIds = new Set(localRequests.map(r => r.requestId));
-                    let added = 0;
-                    data.requests.forEach(r => {
-                        if (!existingIds.has(r.requestId)) {
-                            localRequests.push(r);
-                            existingIds.add(r.requestId);
-                            added++;
-                        }
-                    });
-                    saveJSON('marmara_unified_requests', localRequests);
-                    renderRequestsTable();
-                    showToast(added > 0 ? `تم جلب ${added} طلب جديد` : 'لا توجد طلبات جديدة');
-                }
-            } catch (e) {
-                showToast('تعذر الاتصال بـ Google Sheets', 'error');
-            }
-        }
-
-        /* =====================================================================
-           13. PORTAL MODE LOGIC (?mode=portal)
-           ===================================================================== */
-        function setPortalCardType(t) {
-            portalCardType = t;
-            ['student', 'parent', 'both'].forEach(k => {
-                const btn = document.getElementById(`pTypeBtn-${k}`);
-                if (!btn) return;
-                btn.className = k === t
-                    ? 'py-2.5 px-2 rounded-xl border-2 border-marmara-teal bg-marmara-softTeal text-marmara-navy font-extrabold text-xs'
-                    : 'py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs';
-            });
-            document.getElementById('portalPhotoSection').classList.toggle('hidden', t === 'parent');
-            updatePortalPreview();
-        }
-
-        function setPortalGender(g) {
-            portalGender = normalizeGender(g, 'male');
-            document.getElementById('pGenderMale').className = portalGender === 'male' ? 'py-2 rounded-lg text-xs font-extrabold bg-marmara-navy text-white' : 'py-2 rounded-lg text-xs font-extrabold text-slate-600';
-            document.getElementById('pGenderFemale').className = portalGender === 'female' ? 'py-2 rounded-lg text-xs font-extrabold bg-marmara-teal text-white' : 'py-2 rounded-lg text-xs font-extrabold text-slate-600';
-            if (!portalPhotoDataUrl) {
-                document.getElementById('portalPhotoPreviewImg').src = getDefaultPhotoByGender(portalGender);
-            }
-            updatePortalPreview();
-        }
-
-        function handlePortalPhotoUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            compressPhoto(file, 260, 312, url => {
-                portalPhotoDataUrl = url;
-                document.getElementById('portalPhotoPreviewImg').src = url;
-                updatePortalPreview();
-            });
-            event.target.value = '';
-        }
-
-        function updatePortalPreview() {
-            const mount = document.getElementById('portalCardPreviewMount');
-            if (!mount) return;
-            const data = {
-                name: document.getElementById('portalNameInput').value.trim() || 'اسم الطالب الثلاثي',
-                id: toLatinDigits(document.getElementById('portalIdInput').value.trim()) || '1004',
-                grade: document.getElementById('portalGradeInput').value.trim() || settings.defaultGrade,
-                year: settings.academicYear,
-                gender: portalGender,
-                photo: portalPhotoDataUrl || getDefaultPhotoByGender(portalGender)
-            };
-            const previewType = portalCardType === 'parent' ? 'parent' : 'student';
-            mount.innerHTML = '';
-            mount.appendChild(buildCR80CardElement(previewType, 'front', data));
-        }
-
-        async function submitPortalRequest(event) {
-            event.preventDefault();
-            const name = document.getElementById('portalNameInput').value.trim();
-            const id = toLatinDigits(document.getElementById('portalIdInput').value.trim());
-            const grade = document.getElementById('portalGradeInput').value.trim();
-            if (!name || !id) {
-                showToast('يرجى إدخال الاسم ورقم الطالب', 'error');
-                return;
-            }
-            const btn = document.getElementById('portalSubmitBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الإرسال...';
-
-            const payload = {
-                action: 'submitRequest',
-                requestId: 'req_' + Date.now(),
-                name,
-                id,
-                grade,
-                gender: portalGender,
-                cardType: portalCardType,
-                photo: portalPhotoDataUrl || ''
-            };
-
-            localRequests.push(payload);
-            saveJSON('marmara_unified_requests', localRequests);
-
-            const targetApi = portalApiUrl || settings.scriptUrl;
-            if (targetApi) {
-                try {
-                    await fetch(targetApi, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                } catch (e) {}
-            }
-
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-paper-plane text-marmara-lightTeal"></i> إرسال الطلب للإدارة';
-            document.getElementById('portalFormCard').classList.add('hidden');
-            document.getElementById('portalSuccessCard').classList.remove('hidden');
-            document.getElementById('portalSuccessText').textContent = `تم استلام طلبك يا ${name} (الرقم: ${id}) وإرساله إلى إدارة مؤسسة مرمرة التعليمية.`;
-        }
-
-        function resetPortalForm() {
-            portalPhotoDataUrl = null;
-            document.getElementById('portalNameInput').value = '';
-            document.getElementById('portalIdInput').value = '';
-            document.getElementById('portalGradeInput').value = '';
-            document.getElementById('portalPhotoPreviewImg').src = getDefaultPhotoByGender(portalGender);
-            document.getElementById('portalSuccessCard').classList.add('hidden');
-            document.getElementById('portalFormCard').classList.remove('hidden');
-            updatePortalPreview();
-        }
-
-        /* =====================================================================
-           14. TAB 4: SETTINGS, ASSETS & CLOUD SYNC
-           ===================================================================== */
-        function populateSettingsUI() {
-            document.getElementById('setYear').value = settings.academicYear;
-            document.getElementById('setDefaultGrade').value = settings.defaultGrade;
-            document.getElementById('setWhatsapp').value = settings.whatsapp;
-            document.getElementById('setPhone').value = settings.phone;
-            document.getElementById('setInstagram').value = settings.instagram;
-            document.getElementById('setFacebook').value = settings.facebook;
-            document.getElementById('setAddress').value = settings.address;
-            document.getElementById('setStuInstr1').value = settings.stuInstr1;
-            document.getElementById('setStuInstr2').value = settings.stuInstr2;
-            document.getElementById('setStuInstr3').value = settings.stuInstr3;
-            document.getElementById('setParentNotice').value = settings.parentNotice;
-            document.getElementById('setScriptUrl').value = settings.scriptUrl || '';
-            document.getElementById('queueDensitySelect').value = String(settings.density || 8);
-            document.getElementById('queueCropMarksCheck').checked = settings.showCropMarks !== false;
-            document.getElementById('issueYear').value = settings.academicYear;
-            document.getElementById('issueGrade').value = settings.defaultGrade;
-        }
-
-        function saveSettingsFromUI() {
-            settings.academicYear = document.getElementById('setYear').value.trim() || DEFAULT_SETTINGS.academicYear;
-            settings.defaultGrade = document.getElementById('setDefaultGrade').value.trim() || DEFAULT_SETTINGS.defaultGrade;
-            settings.whatsapp = document.getElementById('setWhatsapp').value.trim() || DEFAULT_SETTINGS.whatsapp;
-            settings.phone = document.getElementById('setPhone').value.trim() || DEFAULT_SETTINGS.phone;
-            settings.instagram = document.getElementById('setInstagram').value.trim() || DEFAULT_SETTINGS.instagram;
-            settings.facebook = document.getElementById('setFacebook').value.trim() || DEFAULT_SETTINGS.facebook;
-            settings.address = document.getElementById('setAddress').value.trim() || DEFAULT_SETTINGS.address;
-            settings.stuInstr1 = document.getElementById('setStuInstr1').value.trim() || DEFAULT_SETTINGS.stuInstr1;
-            settings.stuInstr2 = document.getElementById('setStuInstr2').value.trim() || DEFAULT_SETTINGS.stuInstr2;
-            settings.stuInstr3 = document.getElementById('setStuInstr3').value.trim() || DEFAULT_SETTINGS.stuInstr3;
-            settings.parentNotice = document.getElementById('setParentNotice').value.trim() || DEFAULT_SETTINGS.parentNotice;
-            saveJSON('marmara_unified_settings', settings);
-            refreshIssuePreview();
-            showToast('تم حفظ إعدادات المؤسسة بنجاح');
-        }
-
-        function handleOfficialAssetUpload(key, event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            if (key === 'logo') {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    officialAssets.logo = e.target.result;
-                    try { localStorage.setItem('marmara_asset_logo', officialAssets.logo); } catch (err) {}
-                    refreshAllBrandUI();
-                    showToast('تم تحديث شعار المؤسسة الرسمي');
-                };
-                reader.readAsDataURL(file);
-            } else {
-                compressPhoto(file, 260, 312, url => {
-                    officialAssets[key] = url;
-                    try { localStorage.setItem(`marmara_asset_${key}`, url); } catch (err) {}
-                    refreshAllBrandUI();
-                    showToast(`تم تحديث الصورة الافتراضية لـ ${key === 'female' ? 'الإناث' : 'الذكور'}`);
-                });
-            }
-            event.target.value = '';
-        }
-
-        function resetOfficialAsset(key) {
-            officialAssets[key] = null;
-            localStorage.removeItem(`marmara_asset_${key}`);
-            refreshAllBrandUI();
-            showToast('تمت استعادة الأصل الافتراضي', 'info');
-        }
-
-        function handleImportExcelToLocalDB(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            parseExcelFile(file, rows => {
-                let added = 0;
-                rows.forEach(r => {
-                    if (!r.id) return;
-                    upsertStudentRecord({
-                        id: r.id,
-                        name: r.name || '',
-                        grade: r.grade || settings.defaultGrade,
-                        gender: normalizeGender(r.gender, 'male'),
-                        qrLink: r.qrLink || '',
-                        qrImg: ''
-                    });
-                    added++;
-                });
-                persistStudentDB();
-                refreshAllBrandUI();
-                showToast(`تم استيراد ${added} سجل إلى قاعدة البيانات المحلية`);
-            });
-            event.target.value = '';
-        }
-
-        function exportLocalDBExcel() {
-            if (studentDB.length === 0) {
-                showToast('قاعدة البيانات فارغة حالياً', 'info');
-                return;
-            }
-            const rows = studentDB.map(s => ({
-                'رقم الطالب': s.id,
-                'اسم الطالب': s.name || '',
-                'الصف الدراسي': s.grade || '',
-                'الجنس': s.gender === 'female' ? 'أنثى' : 'ذكر',
-                'رابط QR': s.qrLink || '',
-                'QR مقصوص محفوظ': s.qrImg ? 'نعم' : 'لا'
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'MarmaraDB');
-            XLSX.writeFile(wb, 'Marmara_Students_DB.xlsx');
-            showToast('تم تصدير قاعدة البيانات بنجاح');
-        }
-
-        function requestClearLocalDB() {
-            if (studentDB.length === 0) return;
-            openConfirmModal('مسح قاعدة البيانات المحلية', `هل أنت متأكد من حذف جميع الطلاب المحفوظين (${studentDB.length} طالب)؟`, () => {
-                studentDB = [];
-                persistStudentDB();
-                refreshAllBrandUI();
-                showToast('تم مسح قاعدة البيانات المحلية', 'info');
-            });
-        }
-
-        async function saveAndTestScriptUrl() {
-            const url = document.getElementById('setScriptUrl').value.trim();
-            settings.scriptUrl = url;
-            saveJSON('marmara_unified_settings', settings);
-            updatePortalLinkDisplay();
-            if (!url) {
-                showToast('تم مسح رابط Google Sheets', 'info');
-                return;
-            }
-            showToast('جاري اختبار الاتصال مع Google Sheets...', 'info');
-            try {
-                const res = await fetch(`${url}?type=all`);
-                const data = await res.json();
-                if (data && data.status === 'ok') {
-                    showToast(`تم الاتصال بنجاح! (${(data.students || []).length} طالب • ${(data.requests || []).length} طلب)`);
-                } else {
-                    showToast('تم الحفظ، استجابة الخادم غير متوقعة', 'info');
-                }
-            } catch (e) {
-                showToast('تم حفظ الرابط (تأكد من ضبط النشر على Anyone)', 'info');
-            }
-        }
-
-        async function pullStudentsFromGoogleSheets() {
-            if (!settings.scriptUrl) {
-                showToast('يرجى إدخال رابط Google Apps Script أولاً', 'error');
-                return;
-            }
-            showToast('جاري سحب قاعدة الطلاب من Google Sheets...', 'info');
-            try {
-                const res = await fetch(`${settings.scriptUrl}?type=students`);
-                const data = await res.json();
-                if (data && Array.isArray(data.students)) {
-                    data.students.forEach(st => {
-                        if (st.id) upsertStudentRecord(st);
-                    });
-                    persistStudentDB();
-                    refreshAllBrandUI();
-                    showToast(`تمت مزامنة ${data.students.length} سجل من Google Sheets`);
-                }
-            } catch (e) {
-                showToast('تعذر السحب من Google Sheets', 'error');
-            }
-        }
-
-        /* =====================================================================
-           15. CUSTOM CONFIRMATION MODAL
-           ===================================================================== */
-        let confirmActionFn = null;
-        function openConfirmModal(title, msg, onOk) {
-            document.getElementById('confirmModalTitle').textContent = title;
-            document.getElementById('confirmModalMsg').textContent = msg;
-            confirmActionFn = onOk;
-            document.getElementById('confirmModal').classList.remove('hidden');
-        }
-        function closeConfirmModal() {
-            document.getElementById('confirmModal').classList.add('hidden');
-            confirmActionFn = null;
-        }
-        document.getElementById('confirmModalOkBtn').addEventListener('click', () => {
-            if (confirmActionFn) confirmActionFn();
-            closeConfirmModal();
-        });
-
-        /* =====================================================================
-           16. INITIALIZATION & PWA MANIFEST
-           ===================================================================== */
-        window.addEventListener('DOMContentLoaded', async () => {
-            const params = new URLSearchParams(window.location.search);
-            isPortalMode = params.get('mode') === 'portal';
-            portalApiUrl = params.get('api') ? decodeURIComponent(params.get('api')) : '';
-
-            const idbStudents = await idbLoadStudentDB();
-            if (Array.isArray(idbStudents) && idbStudents.length > 0) {
-                idbStudents.forEach(st => upsertStudentRecord(st));
-            }
-
-            const pImg = document.getElementById('portalPhotoPreviewImg');
-            if (pImg) pImg.src = getDefaultPhotoByGender(portalGender);
-
-            populateSettingsUI();
-            refreshAllBrandUI();
-            initOfficialAssets();
-            initAttendanceControls();
-            renderQueueUI();
-            renderRequestsTable();
-
-            if (isPortalMode) {
-                document.getElementById('adminNavBar').classList.add('hidden');
-                document.getElementById('adminMainWorkspace').classList.add('hidden');
-                document.getElementById('portalMainView').classList.remove('hidden');
-                document.getElementById('headerBrandSub').textContent = 'بوابة طلب بطاقة بدل فاقد';
-                updatePortalPreview();
-            } else {
-                setIssueCardType('student');
-                syncCurrentIssueIdFromDB(false);
-                switchTab('issue');
-            }
-
-            try {
-                if (window.location.protocol !== 'file:') {
-                    const manifest = {
-                        name: 'مؤسسة مرمرة التعليمية - نظام البطاقات',
-                        short_name: 'مرمرة للبطاقات',
-                        start_url: './',
-                        display: 'standalone',
-                        background_color: '#0A2342',
-                        theme_color: '#0D9488'
-                    };
-                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-                    const link = document.createElement('link');
-                    link.rel = 'manifest';
-                    link.href = URL.createObjectURL(blob);
-                    document.head.appendChild(link);
-                }
-            } catch (e) {}
-        });
-    </script>
-</body>
-</html>
