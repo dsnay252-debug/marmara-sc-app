@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مؤسسة مرمرة التعليمية - صانع بطاقات الطلاب</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        marmara: {
+                            navy: '#0A2342',
+                            darkNavy: '#06162B',
+                            teal: '#0D9488',
+                            lightTeal: '#2DD4BF',
+                            softTeal: '#F0FDFA',
+                            accent: '#F59E0B',
+                            border: '#E2E8F0'
+                        }
+                    },
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                        cairo: ['Cairo', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts (Tajawal & Cairo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- External JS Libraries for Barcode, Image and PDF Export -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #F1F5F9;
+        }
+
+        /* Essential rule to prevent Arabic letter separation */
+        *, *::before, *::after {
+            letter-spacing: normal !important;
+        }
+
+        /* CR80 Standard ID Card Ratio (85.6mm x 53.9mm -> 380px x 240px) */
+        .id-card {
+            width: 380px;
+            height: 240px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            background: #FFFFFF;
+            box-shadow: 0 10px 25px -5px rgba(10, 35, 66, 0.15), 0 4px 6px -2px rgba(10, 35, 66, 0.05);
+            user-select: none;
+            flex-shrink: 0;
+            border: 1px solid #CBD5E1;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .card-pattern-overlay {
+            background-image: radial-gradient(#0D9488 0.5px, transparent 0.5px);
+            background-size: 10px 10px;
+            opacity: 0.05;
+        }
+
+        /* Style for text elements inside card to prevent clipping */
+        .arabic-card-title {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            line-height: 1.35;
+            word-break: break-word;
+            overflow: visible !important;
+            white-space: normal;
+        }
+
+        /* Print Media Styles */
+        @media print {
+            body {
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-area-wrapper {
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+            .id-card {
+                box-shadow: none !important;
+                border: 1px solid #94A3B8 !important;
+                page-break-inside: avoid;
+                margin: 15px auto !important;
+            }
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <header class="no-print bg-marmara-navy text-white shadow-lg border-b-4 border-marmara-teal">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow-inner">
+                    <!-- Marmara Official SVG Logo -->
+                    <div id="headerLogoContainer" class="w-full h-full flex items-center justify-center">
+                        <svg viewBox="0 0 200 180" class="w-full h-full">
+                            <path d="M 30,100 Q 60,115 100,100 L 100,20 Q 60,35 30,20 Z" fill="#0D9488"/>
+                            <path d="M 170,100 Q 140,115 100,100 L 100,20 Q 140,35 170,20 Z" fill="#0A2342"/>
+                            <path d="M 45,90 L 85,80 L 85,35 L 45,45 Z" fill="#2DD4BF"/>
+                            <path d="M 155,90 L 115,80 L 115,35 L 155,45 Z" fill="#1E3A8A"/>
+                            <path d="M 75,110 L 100,40 L 125,110 L 100,80 Z" fill="#0D9488"/>
+                            <polygon points="100,135 95,120 105,120" fill="#0D9488"/>
+                            <text x="100" y="165" font-family="'Cairo', sans-serif" font-size="26" font-weight="800" fill="#0A2342" text-anchor="middle">MARMARA</text>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-wide text-white">مؤسسة مرمرة التعليمية</h1>
+                    <p class="text-xs text-marmara-lightTeal font-medium">نظام إصدار بطاقات الطلاب المطور</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                    <i class="fa-solid fa-circle text-[8px] ml-1.5 text-emerald-400 animate-pulse"></i> جاهز للإنشاء والطباعة
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Input Controls Section -->
+        <div class="no-print lg:col-span-5 space-y-5">
+            
+            <!-- Form Card -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                    <h2 class="font-bold text-sm text-marmara-navy flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-marmara-teal"></i> إدخال بيانات الطالب
+                    </h2>
+                    <button onclick="resetForm()" class="text-xs text-slate-400 hover:text-rose-600 transition flex items-center gap-1 font-semibold">
+                        <i class="fa-solid fa-arrow-rotate-right"></i> استعادة الافتراضي
+                    </button>
+                </div>
+
+                <div class="space-y-3.5">
+                    <!-- Student Name -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطالب الكامل <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-user text-xs"></i>
+                            </span>
+                            <input type="text" id="inputName" value="أحمد محمد العلي" oninput="updateCard()"
+                                class="w-full pr-9 pl-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:border-marmara-teal transition font-bold text-slate-800"
+                                placeholder="أدخل اسم الطالب">
+                        </div>
+                    </div>
+
+                    <!-- Student ID -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الطالب (الباركود) <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-barcode text-xs"></i>
+                            </span>
+                            <input type="text" id="inputID" value="20268841" oninput="updateCard()"
+                                class="w-full pr-9 pl-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:border-marmara-teal transition font-mono font-bold text-slate-800"
+                                placeholder="مثال: 20268841">
+                        </div>
+                    </div>
+
+                    <!-- Grade and Academic Year -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الصف الدراسي</label>
+                            <input type="text" id="inputGrade" value="الثالث الثانوي" oninput="updateCard()"
+                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:border-marmara-teal transition font-medium text-slate-800"
+                                placeholder="الثالث الثانوي">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">العام الدراسي</label>
+                            <input type="text" id="inputAcademicYear" value="2025 - 2026" oninput="updateCard()"
+                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:border-marmara-teal transition font-medium text-slate-800"
+                                placeholder="2025 - 2026">
+                        </div>
+                    </div>
+
+                    <!-- Custom Images Upload Section -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <label class="block text-xs font-bold text-slate-700">تخصيص الصور والشعار</label>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <!-- Student Photo Upload Button -->
+                            <div>
+                                <input type="file" id="inputPhoto" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+                                <button type="button" onclick="document.getElementById('inputPhoto').click()" 
+                                    class="w-full py-2 px-2 text-[11px] font-bold rounded-xl border border-dashed border-marmara-teal bg-marmara-teal/5 text-marmara-teal hover:bg-marmara-teal/15 transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-camera"></i> رفع صورة الطالب
+                                </button>
+                            </div>
+
+                            <!-- Custom Logo Upload Button -->
+                            <div>
+                                <input type="file" id="inputLogo" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+                                <button type="button" onclick="document.getElementById('inputLogo').click()" 
+                                    class="w-full py-2 px-2 text-[11px] font-bold rounded-xl border border-dashed border-marmara-navy/40 bg-slate-100 text-marmara-navy hover:bg-slate-200 transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-file-image"></i> رفع ملف الشعار
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center text-[10px] text-slate-500 pt-1">
+                            <button type="button" onclick="removePhoto()" class="hover:text-rose-600 transition flex items-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i> الصورة الافتراضية
+                            </button>
+                            <button type="button" onclick="resetLogo()" class="hover:text-rose-600 transition flex items-center gap-1">
+                                <i class="fa-solid fa-rotate"></i> الشعار الافتراضي
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Buttons -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <h3 class="font-bold text-xs text-slate-400 uppercase tracking-wider">خيارات التصدير والطباعة</h3>
+                
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="downloadPNG()" class="py-2.5 px-3 bg-marmara-teal hover:bg-teal-700 text-white rounded-xl font-bold text-xs shadow hover:shadow-md transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-image"></i> تصدير PNG (300DPI)
+                    </button>
+
+                    <button onclick="downloadPDF()" class="py-2.5 px-3 bg-marmara-navy hover:bg-slate-900 text-white rounded-xl font-bold text-xs shadow hover:shadow-md transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf"></i> تصدير PDF
+                    </button>
+                </div>
+
+                <button onclick="triggerPrint()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow hover:shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i> طباعة مباشرة (طابعة PVC / ورق)
+                </button>
+            </div>
+        </div>
+
+        <!-- Preview Column -->
+        <div class="lg:col-span-7 flex flex-col space-y-4">
+            
+            <!-- View Mode Switcher -->
+            <div class="no-print bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex items-center justify-between flex-wrap gap-2">
+                <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5 pr-2">
+                    <i class="fa-solid fa-desktop text-marmara-teal"></i> المعاينة الحية للبطاقة:
+                </span>
+
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-full border border-slate-200">
+                    <button id="btnShowBoth" onclick="setViewMode('both')" class="px-3 py-1 rounded-full text-xs font-bold transition bg-marmara-navy text-white shadow">
+                        الوجهين معاً
+                    </button>
+                    <button id="btnShowFront" onclick="setViewMode('front')" class="px-3 py-1 rounded-full text-xs font-bold transition text-slate-600 hover:bg-slate-200">
+                        الوجه الأمامي
+                    </button>
+                    <button id="btnShowBack" onclick="setViewMode('back')" class="px-3 py-1 rounded-full text-xs font-bold transition text-slate-600 hover:bg-slate-200">
+                        الوجه الخلفي
+                    </button>
+                </div>
+            </div>
+
+            <div id="printArea" class="print-area-wrapper flex-1 bg-slate-200/70 rounded-2xl p-6 border border-slate-300/80 flex flex-wrap items-center justify-center gap-8 min-h-[420px] overflow-x-auto custom-scrollbar">
+
+                <!-- Front Card Container -->
+                <div id="cardFrontContainer" class="flex flex-col items-center">
+                    <span class="no-print text-xs font-bold text-slate-500 mb-2 flex items-center gap-1">
+                        <i class="fa-solid fa-address-card"></i> الوجه الأمامي (Front)
+                    </span>
+
+                    <div id="cardFront" class="id-card flex flex-col justify-between p-0 relative">
+                        <div class="absolute inset-0 card-pattern-overlay pointer-events-none"></div>
+
+                        <!-- Top Brand Header Banner -->
+                        <div class="bg-gradient-to-r from-marmara-navy via-slate-900 to-marmara-navy text-white px-3 py-2 flex items-center justify-between border-b-2 border-marmara-teal z-10">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-white rounded-lg p-0.5 shadow flex items-center justify-center shrink-0">
+                                    <div id="logoContainerFront" class="w-full h-full flex items-center justify-center">
+                                        <svg viewBox="0 0 200 180" class="w-full h-full">
+                                            <path d="M 30,100 Q 60,115 100,100 L 100,20 Q 60,35 30,20 Z" fill="#0D9488"/>
+                                            <path d="M 170,100 Q 140,115 100,100 L 100,20 Q 140,35 170,20 Z" fill="#0A2342"/>
+                                            <path d="M 45,90 L 85,80 L 85,35 L 45,45 Z" fill="#2DD4BF"/>
+                                            <path d="M 155,90 L 115,80 L 115,35 L 155,45 Z" fill="#1E3A8A"/>
+                                            <path d="M 75,110 L 100,40 L 125,110 L 100,80 Z" fill="#0D9488"/>
+                                            <polygon points="100,135 95,120 105,120" fill="#0D9488"/>
+                                            <text x="100" y="165" font-family="'Cairo', sans-serif" font-size="26" font-weight="800" fill="#0A2342" text-anchor="middle">MARMARA</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="leading-tight">
+                                    <h3 class="text-[11px] font-black text-white">مؤسسة مرمرة التعليمية</h3>
+                                    <p class="text-[8px] font-bold text-marmara-lightTeal tracking-wider">MARMARA EDUCATIONAL INSTITUTION</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-marmara-teal text-white px-2 py-0.5 rounded text-[9px] font-black shadow-sm uppercase">
+                                بطاقة طالب
+                            </div>
+                        </div>
+
+                        <!-- Card Body Details -->
+                        <div class="px-3.5 pt-2 pb-1 flex items-center justify-between gap-3 z-10 my-auto">
+                            
+                            <!-- Student Details Section -->
+                            <div class="flex-1 space-y-1.5 pr-0.5 min-w-0">
+                                <div class="py-0.5">
+                                    <span class="text-[8px] font-bold text-slate-400 block leading-none mb-0.5">اسم الطالب:</span>
+                                    <!-- arabic-card-title prevents text truncation or horizontal cutoff -->
+                                    <h4 id="cardName" class="arabic-card-title text-[13px] font-black text-marmara-navy leading-tight">أحمد محمد العلي</h4>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-1 pt-0.5">
+                                    <div class="bg-slate-50 p-1 rounded-md border border-slate-100">
+                                        <span class="text-[8px] font-bold text-slate-400 block leading-none">رقم الطالب:</span>
+                                        <p id="cardID" class="text-[11px] font-black text-marmara-teal font-mono leading-tight">20268841</p>
+                                    </div>
+                                    <div class="bg-slate-50 p-1 rounded-md border border-slate-100">
+                                        <span class="text-[8px] font-bold text-slate-400 block leading-none">الصف الدراسي:</span>
+                                        <p id="cardGrade" class="text-[10px] font-bold text-slate-700 leading-tight">الثالث الثانوي</p>
+                                    </div>
+                                </div>
+
+                                <div class="bg-slate-50 p-1 rounded-md border border-slate-100">
+                                    <span class="text-[8px] font-bold text-slate-400 block leading-none">العام الدراسي:</span>
+                                    <p id="cardYear" class="text-[10px] font-bold text-slate-700 font-mono leading-tight">2025 - 2026</p>
+                                </div>
+                            </div>
+
+                            <!-- Student Photo Frame -->
+                            <div class="shrink-0 flex flex-col items-center">
+                                <div class="w-[66px] h-[80px] rounded-lg border-2 border-marmara-teal/80 bg-slate-100 overflow-hidden shadow-sm flex items-center justify-center relative">
+                                    <img id="cardPhoto" src="https://placehold.co/300x350/0A2342/FFFFFF?text=طالب" alt="صورة الطالب" class="w-full h-full object-cover">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer Barcode Area (Prominent & Scannable) -->
+                        <div class="bg-slate-50 border-t border-slate-200/80 py-1 px-2 flex flex-col items-center justify-center z-10 min-h-[46px]">
+                            <svg id="barcode" class="w-full h-[40px] max-h-[42px]"></svg>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Back Card Container -->
+                <div id="cardBackContainer" class="flex flex-col items-center">
+                    <span class="no-print text-xs font-bold text-slate-500 mb-2 flex items-center gap-1">
+                        <i class="fa-solid fa-id-card-clip"></i> الوجه الخلفي (Back)
+                    </span>
+
+                    <div id="cardBack" class="id-card flex flex-col justify-between p-0 bg-white relative">
+                        <div class="absolute inset-0 card-pattern-overlay pointer-events-none"></div>
+
+                        <!-- Back Header -->
+                        <div class="bg-slate-100 px-3 py-2 border-b border-slate-200 flex items-center justify-between z-10">
+                            <div class="flex items-center gap-1.5">
+                                <div class="w-6 h-6 flex items-center justify-center">
+                                    <div id="logoContainerBack" class="w-full h-full">
+                                        <svg viewBox="0 0 200 180" class="w-full h-full">
+                                            <path d="M 30,100 Q 60,115 100,100 L 100,20 Q 60,35 30,20 Z" fill="#0D9488"/>
+                                            <path d="M 170,100 Q 140,115 100,100 L 100,20 Q 140,35 170,20 Z" fill="#0A2342"/>
+                                            <path d="M 45,90 L 85,80 L 85,35 L 45,45 Z" fill="#2DD4BF"/>
+                                            <path d="M 155,90 L 115,80 L 115,35 L 155,45 Z" fill="#1E3A8A"/>
+                                            <path d="M 75,110 L 100,40 L 125,110 L 100,80 Z" fill="#0D9488"/>
+                                            <polygon points="100,135 95,120 105,120" fill="#0D9488"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-extrabold text-marmara-navy">مؤسسة مرمرة التعليمية</span>
+                            </div>
+                            <span class="text-[9px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200">تعليمات عامة</span>
+                        </div>
+
+                        <!-- Back Instructions List -->
+                        <div class="p-3.5 space-y-2.5 my-auto text-[10.5px] text-slate-700 font-medium leading-relaxed z-10">
+                            <div class="flex items-start gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marmara-teal mt-1 shrink-0"></span>
+                                <p>هذه البطاقة شخصية ورسمية وتعتبر وثيقة إثبات شخصية الطالب بالمؤسسة.</p>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marmara-teal mt-1 shrink-0"></span>
+                                <p>يجب إبراز البطاقة عند الطلب للدخول إلى الحرم المدرسي.</p>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-marmara-teal mt-1 shrink-0"></span>
+                                <p>في حال العثور على البطاقة يرجى تسليمها إلى إدارة المؤسسة فوراً.</p>
+                            </div>
+                        </div>
+
+                        <!-- Back Footer Contact Area -->
+                        <div class="bg-marmara-navy text-white px-3 py-2 border-t border-marmara-teal flex items-center justify-between text-[10px] z-10">
+                            <div class="flex items-center gap-1.5 font-mono font-bold dir-ltr">
+                                <i class="fa-solid fa-phone text-marmara-lightTeal text-xs ml-1"></i>
+                                <span>00905526999650</span>
+                            </div>
+                            <div id="backCardID" class="font-mono font-bold text-slate-300 text-[10px]">
+                                ID: 20268841
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const defaultPhotoUrl = "https://placehold.co/300x350/0A2342/FFFFFF?text=طالب";
+        let customLogoDataUrl = localStorage.getItem('marmara_custom_logo') || null;
+
+        // Default SVG Vector Logo
+        const defaultLogoSVG = `
+            <svg viewBox="0 0 200 180" class="w-full h-full">
+                <path d="M 30,100 Q 60,115 100,100 L 100,20 Q 60,35 30,20 Z" fill="#0D9488"/>
+                <path d="M 170,100 Q 140,115 100,100 L 100,20 Q 140,35 170,20 Z" fill="#0A2342"/>
+                <path d="M 45,90 L 85,80 L 85,35 L 45,45 Z" fill="#2DD4BF"/>
+                <path d="M 155,90 L 115,80 L 115,35 L 155,45 Z" fill="#1E3A8A"/>
+                <path d="M 75,110 L 100,40 L 125,110 L 100,80 Z" fill="#0D9488"/>
+                <polygon points="100,135 95,120 105,120" fill="#0D9488"/>
+                <text x="100" y="165" font-family="'Cairo', sans-serif" font-size="26" font-weight="800" fill="#0A2342" text-anchor="middle">MARMARA</text>
+            </svg>
+        `;
+
+        /**
+         * Live updates student card data and renders scannable Barcode
+         */
+        function updateCard() {
+            const nameVal = document.getElementById('inputName')?.value.trim() || 'اسم الطالب';
+            const idVal = document.getElementById('inputID')?.value.trim() || '00000000';
+            const gradeVal = document.getElementById('inputGrade')?.value.trim() || 'الصف';
+            const yearVal = document.getElementById('inputAcademicYear')?.value.trim() || '2025 - 2026';
+
+            // Update text elements in Front Card
+            const cardNameElem = document.getElementById('cardName');
+            const cardIDElem = document.getElementById('cardID');
+            const cardGradeElem = document.getElementById('cardGrade');
+            const cardYearElem = document.getElementById('cardYear');
+            const backCardIDElem = document.getElementById('backCardID');
+
+            if (cardNameElem) cardNameElem.textContent = nameVal;
+            if (cardIDElem) cardIDElem.textContent = idVal;
+            if (cardGradeElem) cardGradeElem.textContent = gradeVal;
+            if (cardYearElem) cardYearElem.textContent = yearVal;
+            if (backCardIDElem) backCardIDElem.textContent = `ID: ${idVal}`;
+
+            // Generate Scannable CODE-128 Barcode
+            try {
+                JsBarcode("#barcode", idVal, {
+                    format: "CODE128",
+                    width: 2.1,
+                    height: 38,
+                    displayValue: true,
+                    font: "monospace",
+                    fontOptions: "bold",
+                    fontSize: 12,
+                    textMargin: 1,
+                    margin: 0,
+                    lineColor: "#0A2342",
+                    background: "transparent"
+                });
+            } catch (err) {
+                console.warn("Barcode generation retry:", err);
+            }
+        }
+
+        /**
+         * Controls view modes (Both / Front / Back)
+         */
+        function setViewMode(mode) {
+            const frontContainer = document.getElementById('cardFrontContainer');
+            const backContainer = document.getElementById('cardBackContainer');
+
+            const btnBoth = document.getElementById('btnShowBoth');
+            const btnFront = document.getElementById('btnShowFront');
+            const btnBack = document.getElementById('btnShowBack');
+
+            const activeClasses = ['bg-marmara-navy', 'text-white', 'shadow'];
+            const inactiveClasses = ['text-slate-600', 'hover:bg-slate-200'];
+
+            // Reset all buttons to inactive
+            [btnBoth, btnFront, btnBack].forEach(btn => {
+                if (btn) {
+                    btn.classList.remove(...activeClasses);
+                    btn.classList.add(...inactiveClasses);
+                }
+            });
+
+            if (mode === 'front') {
+                if (frontContainer) frontContainer.style.display = 'flex';
+                if (backContainer) backContainer.style.display = 'none';
+                if (btnFront) {
+                    btnFront.classList.remove(...inactiveClasses);
+                    btnFront.classList.add(...activeClasses);
+                }
+            } else if (mode === 'back') {
+                if (frontContainer) frontContainer.style.display = 'none';
+                if (backContainer) backContainer.style.display = 'flex';
+                if (btnBack) {
+                    btnBack.classList.remove(...inactiveClasses);
+                    btnBack.classList.add(...activeClasses);
+                }
+            } else {
+                if (frontContainer) frontContainer.style.display = 'flex';
+                if (backContainer) backContainer.style.display = 'flex';
+                if (btnBoth) {
+                    btnBoth.classList.remove(...inactiveClasses);
+                    btnBoth.classList.add(...activeClasses);
+                }
+            }
+        }
+
+        /**
+         * Handles student photo upload
+         */
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const photoImg = document.getElementById('cardPhoto');
+                    if (photoImg) photoImg.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        /**
+         * Resets student photo to default
+         */
+        function removePhoto() {
+            const photoImg = document.getElementById('cardPhoto');
+            if (photoImg) photoImg.src = defaultPhotoUrl;
+            const photoInput = document.getElementById('inputPhoto');
+            if (photoInput) photoInput.value = '';
+        }
+
+        /**
+         * Handles custom logo file upload
+         */
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const logoData = e.target.result;
+                    localStorage.setItem('marmara_custom_logo', logoData);
+                    applyLogoToCards(logoData);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        /**
+         * Applies custom logo image or SVG across card logo containers
+         */
+        function applyLogoToCards(logoSource) {
+            const containers = [
+                document.getElementById('headerLogoContainer'),
+                document.getElementById('logoContainerFront'),
+                document.getElementById('logoContainerBack')
+            ];
+
+            containers.forEach(container => {
+                if (!container) return;
+                if (logoSource) {
+                    container.innerHTML = `<img src="${logoSource}" alt="Logo" class="w-full h-full object-contain">`;
+                } else {
+                    container.innerHTML = defaultLogoSVG;
+                }
+            });
+        }
+
+        /**
+         * Resets custom logo back to default SVG
+         */
+        function resetLogo() {
+            localStorage.removeItem('marmara_custom_logo');
+            applyLogoToCards(null);
+            const logoInput = document.getElementById('inputLogo');
+            if (logoInput) logoInput.value = '';
+        }
+
+        /**
+         * Resets form to sample default values
+         */
+        function resetForm() {
+            document.getElementById('inputName').value = 'أحمد محمد العلي';
+            document.getElementById('inputID').value = '20268841';
+            document.getElementById('inputGrade').value = 'الثالث الثانوي';
+            document.getElementById('inputAcademicYear').value = '2025 - 2026';
+            removePhoto();
+            updateCard();
+        }
+
+        /**
+         * Triggers printing
+         */
+        function triggerPrint() {
+            window.print();
+        }
+
+        /**
+         * Exports high-resolution PNG image with fix for Arabic font rendering
+         */
+        async function downloadPNG() {
+            const printArea = document.getElementById('printArea');
+            if (!printArea || typeof html2canvas === 'undefined') return;
+
+            const inputID = document.getElementById('inputID')?.value || 'marmara';
+
+            try {
+                // Ensure all fonts are completely loaded before capturing
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+
+                const canvas = await html2canvas(printArea, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: '#F1F5F9',
+                    logging: false,
+                    onclone: (clonedDoc) => {
+                        // Fix letter spacing & prevent clipping of text elements in screenshot clone
+                        const allNodes = clonedDoc.querySelectorAll('*');
+                        allNodes.forEach(node => {
+                            node.style.letterSpacing = 'normal';
+                        });
+
+                        const nameNode = clonedDoc.getElementById('cardName');
+                        if (nameNode) {
+                            nameNode.style.overflow = 'visible';
+                            nameNode.style.textOverflow = 'clip';
+                            nameNode.style.whiteSpace = 'normal';
+                            nameNode.style.lineHeight = '1.4';
+                        }
+                    }
+                });
+
+                const link = document.createElement('a');
+                link.download = `بطاقة_طالب_${inputID}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+            } catch (err) {
+                console.error("PNG export error:", err);
+            }
+        }
+
+        /**
+         * Exports PDF document with fix for Arabic font rendering
+         */
+        async function downloadPDF() {
+            const printArea = document.getElementById('printArea');
+            if (!printArea || typeof html2canvas === 'undefined' || !window.jspdf) return;
+
+            const inputID = document.getElementById('inputID')?.value || 'marmara';
+
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+
+                const canvas = await html2canvas(printArea, {
+                    scale: 3,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    onclone: (clonedDoc) => {
+                        const allNodes = clonedDoc.querySelectorAll('*');
+                        allNodes.forEach(node => {
+                            node.style.letterSpacing = 'normal';
+                        });
+
+                        const nameNode = clonedDoc.getElementById('cardName');
+                        if (nameNode) {
+                            nameNode.style.overflow = 'visible';
+                            nameNode.style.textOverflow = 'clip';
+                            nameNode.style.whiteSpace = 'normal';
+                            nameNode.style.lineHeight = '1.4';
+                        }
+                    }
+                });
+
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const imgWidth = 180;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                
+                pdf.addImage(imgData, 'PNG', 15, 15, imgWidth, imgHeight);
+                pdf.save(`بطاقة_طالب_${inputID}.pdf`);
+            } catch (err) {
+                console.error("PDF export error:", err);
+            }
+        }
+
+        // Initialize application when window is loaded
+        window.addEventListener('DOMContentLoaded', function() {
+            if (customLogoDataUrl) {
+                applyLogoToCards(customLogoDataUrl);
+            }
+            updateCard();
+        });
+    </script>
+</body>
+</html>
