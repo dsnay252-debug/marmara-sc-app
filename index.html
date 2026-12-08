@@ -246,6 +246,18 @@
         .toast-anim {
             animation: fadeUp 0.25s ease-out forwards;
         }
+
+        /* Responsive Sheet Viewport for Mobile & Desktop while keeping crisp sheet layout */
+        .attendance-sheet-viewport {
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+        }
+        .attendance-sheet-scaler {
+            transform-origin: top center;
+            transition: transform 0.2s ease, height 0.2s ease;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -755,9 +767,54 @@
 
                     <div>
                         <label for="attendanceRawInput" class="block text-xs font-bold text-slate-700 mb-1">لصق نص الغياب (الرقم - الاسم والشعب):</label>
-                        <textarea id="attendanceRawInput" rows="10"
+                        <textarea id="attendanceRawInput" rows="8"
                                   placeholder="مثال:&#10;ذكور عاشر شعبة 1&#10;1004 - أحمد محمد العلي&#10;1005 - خالد محمود..."
                                   class="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Excel Import for Monthly Attendance -->
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                                <span>استيراد غياب أو أسماء من Excel</span>
+                            </span>
+                            <button type="button" onclick="downloadAttendanceExcelTemplate()" class="text-[10px] font-bold text-emerald-700 hover:underline">تحميل نموذج</button>
+                        </div>
+                        <input type="file" id="attendanceExcelInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleAttendanceExcelImport(event)">
+                        <button type="button" onclick="document.getElementById('attendanceExcelInput').click()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>رفع ملف Excel وتحديث سجل الشهر</span>
+                        </button>
+                    </div>
+
+                    <!-- Signature Editor & Customizer -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-marmara-navy flex items-center gap-1.5">
+                                <i class="fa-solid fa-pen-nib text-marmara-teal"></i>
+                                <span>تعديل وضبط التوقيع</span>
+                            </span>
+                            <button type="button" onclick="document.getElementById('attSignatureInput').click()" class="text-[10px] font-extrabold bg-white hover:bg-marmara-softTeal text-marmara-teal border border-marmara-teal/30 px-2.5 py-1 rounded-lg transition">
+                                تغيير صورة التوقيع
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+                            <div>
+                                <div class="flex justify-between font-bold text-slate-600 mb-1">
+                                    <span>حجم التوقيع</span>
+                                    <span id="sigScaleLabel" class="font-mono text-marmara-navy">100%</span>
+                                </div>
+                                <input type="range" id="sigScaleRange" min="60" max="145" value="100" oninput="onSignatureTransformChange()" class="w-full accent-marmara-teal cursor-pointer">
+                            </div>
+                            <div>
+                                <div class="flex justify-between font-bold text-slate-600 mb-1">
+                                    <span>إمالة التوقيع</span>
+                                    <span id="sigRotateLabel" class="font-mono text-marmara-navy">0°</span>
+                                </div>
+                                <input type="range" id="sigRotateRange" min="-18" max="18" value="0" oninput="onSignatureTransformChange()" class="w-full accent-marmara-teal cursor-pointer">
+                            </div>
+                        </div>
                     </div>
 
                     <div class="space-y-2">
@@ -793,73 +850,73 @@
 
                             <button type="button" onclick="exportAttendanceSheetImage()" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-xs shadow transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-image"></i>
-                                <span>تنزيل الكشف كصورة</span>
-                            </button>
-                        </div>
-                    </div>
+                    <div class="overflow-x-auto bg-slate-200/75 rounded-2xl p-3 sm:p-6 border border-slate-300">
+                        <div id="attendanceSheetViewport" class="attendance-sheet-viewport">
+                            <div id="attendanceSheetScaler" class="attendance-sheet-scaler">
+                                <div id="attendanceExportSheet" class="bg-white p-7 mx-auto rounded-xl border border-slate-200 shadow-sm space-y-6" style="width: 760px;">
+                                    <!-- Sheet Header -->
+                                    <div class="flex justify-between items-start border-b-2 border-marmara-navy pb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-14 h-14 bg-white rounded-xl p-1 border border-slate-200 flex items-center justify-center shrink-0" id="attSheetLogo"></div>
+                                            <div class="text-right space-y-0.5">
+                                                <p class="font-black text-base text-marmara-navy font-cairo">مؤسسة مرمرة التعليمية</p>
+                                                <p class="font-bold text-xs text-marmara-teal">إدارة شؤون الطلاب — السجل الشهري</p>
+                                            </div>
+                                        </div>
 
-                    <div class="overflow-x-auto bg-slate-200/75 rounded-2xl p-4 sm:p-6 border border-slate-300">
-                        <div id="attendanceExportSheet" class="bg-white p-7 mx-auto rounded-xl border border-slate-200 shadow-sm space-y-6" style="min-width: 720px; max-width: 820px;">
-                            <!-- Sheet Header -->
-                            <div class="flex justify-between items-start border-b-2 border-marmara-navy pb-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-14 h-14 bg-white rounded-xl p-1 border border-slate-200 flex items-center justify-center shrink-0" id="attSheetLogo"></div>
-                                    <div class="text-right space-y-0.5">
-                                        <p class="font-black text-base text-marmara-navy font-cairo">مؤسسة مرمرة التعليمية</p>
-                                        <p class="font-bold text-xs text-marmara-teal">إدارة شؤون الطلاب — السجل الشهري</p>
+                                        <div class="text-center">
+                                            <h3 id="attSheetMainTitle" class="text-xl font-black text-marmara-navy font-cairo">كشف الغياب اليومي والشهري</h3>
+                                            <p id="attSheetMonthLabel" class="text-xs font-bold text-slate-500 mt-0.5"></p>
+                                        </div>
+
+                                        <div class="text-left space-y-0.5 text-xs font-bold text-slate-700">
+                                            <p>اليوم: <span id="attSheetDayName" class="font-extrabold text-marmara-navy"></span></p>
+                                            <p>التاريخ: <span id="attSheetDateText" class="font-mono font-bold text-slate-800" dir="ltr"></span></p>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <div class="text-center">
-                                    <h3 id="attSheetMainTitle" class="text-xl font-black text-marmara-navy font-cairo">كشف الغياب اليومي والشهري</h3>
-                                    <p id="attSheetMonthLabel" class="text-xs font-bold text-slate-500 mt-0.5"></p>
-                                </div>
+                                    <!-- Attendance Table -->
+                                    <table class="w-full border-collapse border-2 border-marmara-navy text-right text-xs">
+                                        <thead>
+                                            <tr class="bg-marmara-softTeal text-marmara-navy font-black">
+                                                <th class="border-2 border-marmara-navy px-2.5 py-2.5 w-11 text-center">م</th>
+                                                <th class="border-2 border-marmara-navy px-2.5 py-2.5 w-24 text-center">الرقم (ID)</th>
+                                                <th class="border-2 border-marmara-navy px-3.5 py-2.5">اسم الطالب / الطالبة</th>
+                                                <th class="border-2 border-marmara-navy px-2.5 py-2.5 w-28 text-center">غياب الشهر</th>
+                                                <th class="border-2 border-marmara-navy px-2.5 py-2.5 w-32 text-center">تواريخ الغياب</th>
+                                                <th data-hide-on-export="true" class="border-2 border-marmara-navy px-2 py-2.5 w-20 text-center bg-slate-100">تعديل</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="attendanceSheetTableBody">
+                                            <tr>
+                                                <td colspan="6" class="border-2 border-marmara-navy px-4 py-10 text-center text-slate-400 font-bold text-sm">
+                                                    الرجاء لصق نص الغياب أو استيراد ملف Excel واختيار الشهر ليتم احتساب أيام الغياب الشهرية تلقائياً.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
 
-                                <div class="text-left space-y-0.5 text-xs font-bold text-slate-700">
-                                    <p>اليوم: <span id="attSheetDayName" class="font-extrabold text-marmara-navy"></span></p>
-                                    <p>التاريخ: <span id="attSheetDateText" class="font-mono font-bold text-slate-800" dir="ltr"></span></p>
-                                </div>
-                            </div>
-
-                            <!-- Attendance Table -->
-                            <table class="w-full border-collapse border-2 border-marmara-navy text-right text-xs">
-                                <thead>
-                                    <tr class="bg-marmara-softTeal text-marmara-navy font-black">
-                                        <th class="border-2 border-marmara-navy px-3 py-2.5 w-12 text-center">م</th>
-                                        <th class="border-2 border-marmara-navy px-3 py-2.5 w-24 text-center">الرقم (ID)</th>
-                                        <th class="border-2 border-marmara-navy px-4 py-2.5">اسم الطالب / الطالبة</th>
-                                        <th class="border-2 border-marmara-navy px-3 py-2.5 w-32 text-center">غياب الشهر</th>
-                                        <th class="border-2 border-marmara-navy px-3 py-2.5 w-36 text-center">تواريخ الغياب</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="attendanceSheetTableBody">
-                                    <tr>
-                                        <td colspan="5" class="border-2 border-marmara-navy px-4 py-10 text-center text-slate-400 font-bold text-sm">
-                                            الرجاء لصق نص الغياب واختيار الشهر ليتم احتساب أيام الغياب الشهرية تلقائياً.
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-
-                            <!-- Sheet Signatures Footer -->
-                            <div class="pt-6 flex justify-between items-end px-6 text-center text-xs font-bold text-slate-700">
-                                <div>
-                                    <p class="mb-7">توقيع مسؤول الغياب</p>
-                                    <p class="font-mono text-slate-400">........................</p>
-                                </div>
-                                <div>
-                                    <p class="mb-7">ختم المؤسسة</p>
-                                    <p class="font-mono text-slate-400">........................</p>
-                                </div>
-                                <div class="flex flex-col items-center">
-                                    <p class="mb-1">توقيع المدير</p>
-                                    <div id="attSignatureContainer" class="cursor-pointer transition-transform hover:scale-105 relative group" onclick="document.getElementById('attSignatureInput').click()" title="انقر لتغيير صورة التوقيع">
-                                        <img id="attSignatureImg" src="" alt="توقيع المدير" class="h-16 object-contain">
-                                        <span id="attSignaturePlaceholder" class="hidden text-marmara-teal text-[11px] font-bold border border-dashed border-marmara-teal px-3 py-1.5 my-1 inline-block bg-marmara-softTeal rounded-lg">إضافة التوقيع</span>
+                                    <!-- Sheet Signatures Footer -->
+                                    <div class="pt-6 flex justify-between items-end px-6 text-center text-xs font-bold text-slate-700">
+                                        <div>
+                                            <p class="mb-7">توقيع مسؤول الغياب</p>
+                                            <p class="font-mono text-slate-400">........................</p>
+                                        </div>
+                                        <div>
+                                            <p class="mb-7">ختم المؤسسة</p>
+                                            <p class="font-mono text-slate-400">........................</p>
+                                        </div>
+                                        <div class="flex flex-col items-center">
+                                            <p class="mb-1">توقيع المدير</p>
+                                            <div id="attSignatureContainer" class="cursor-pointer transition-transform hover:scale-105 relative group h-16 w-40 flex items-center justify-center" onclick="document.getElementById('attSignatureInput').click()" title="انقر لتغيير صورة التوقيع">
+                                                <img id="attSignatureImg" src="" alt="توقيع المدير" class="max-h-14 max-w-full object-contain transition-transform duration-150">
+                                                <span id="attSignaturePlaceholder" class="hidden text-marmara-teal text-[11px] font-bold border border-dashed border-marmara-teal px-3 py-1.5 my-1 inline-block bg-marmara-softTeal rounded-lg">إضافة التوقيع</span>
+                                            </div>
+                                            <input type="file" id="attSignatureInput" accept="image/*" class="hidden" onchange="handleAttendanceSignatureUpload(event)">
+                                            <button data-hide-on-export="true" type="button" onclick="resetAttendanceSignatureToDefault()" class="text-[10px] font-bold text-slate-400 hover:text-marmara-teal transition mt-0.5">استعادة التوقيع المثبّت</button>
+                                            <p class="font-extrabold text-marmara-navy text-sm mt-0.5">عبدالقادر خطيب</p>
+                                        </div>
                                     </div>
-                                    <input type="file" id="attSignatureInput" accept="image/*" class="hidden" onchange="handleAttendanceSignatureUpload(event)">
-                                    <button type="button" onclick="resetAttendanceSignatureToDefault()" class="text-[10px] font-bold text-slate-400 hover:text-marmara-teal transition mt-0.5">استعادة التوقيع المثبّت</button>
-                                    <p class="font-extrabold text-marmara-navy text-sm mt-0.5">عبدالقادر خطيب</p>
                                 </div>
                             </div>
                         </div>
@@ -1279,49 +1336,49 @@ function doGet(e) {
                             <span class="text-[10px] font-bold text-slate-500 block mb-1">رمز QR المربع المقصوص</span>
                             <img id="revQrCropImg" src="" alt="QR" class="w-20 h-20 mx-auto object-contain bg-white rounded-lg p-1 border border-slate-200 qr-crisp">
                         </div>
+    <!-- ==================== ATTENDANCE STUDENT EDIT MODAL ==================== -->
+    <div id="attendanceEditModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-marmara-navy text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-marmara-teal">
+                <h3 class="text-sm font-black font-cairo flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-marmara-lightTeal"></i>
+                    <span>تعديل بيانات غياب الطالب</span>
+                </h3>
+                <button type="button" onclick="closeAttendanceEditModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-red-500 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3.5 text-xs">
+                <input type="hidden" id="attEditMonthKey">
+                <input type="hidden" id="attEditStudentKey">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">اسم الطالب / الطالبة</label>
+                    <input type="text" id="attEditName" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-extrabold text-marmara-navy focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">رقم الطالب (ID)</label>
+                        <input type="text" id="attEditId" dir="ltr" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">الشعبة / الصف</label>
+                        <input type="text" id="attEditSection" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-bold focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none">
                     </div>
                 </div>
-
-                <div class="md:col-span-6 space-y-3.5">
-                    <div>
-                        <label class="block text-xs font-bold text-marmara-navy mb-1">رقم الباركود الحقيقي (ID):</label>
-                        <input type="text" id="revInputId" dir="ltr" oninput="onReviewIdInput()" placeholder="اكتب الرقم الظاهر تحت الباركود" class="w-full px-3.5 py-2.5 text-lg font-mono font-black bg-slate-50 border-2 border-marmara-teal rounded-xl focus:bg-white focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطالب (يُجلب من إكسل تلقائياً أو يُكتب يدوياً):</label>
-                        <input type="text" id="revInputName" class="w-full px-3.5 py-2.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الصف الدراسي:</label>
-                        <input type="text" id="revInputGrade" class="w-full px-3.5 py-2.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">رابط الـ QR المستخرج (إن وُجد):</label>
-                        <input type="text" id="revInputQr" dir="ltr" class="w-full px-3 py-2 text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-xl">
-                    </div>
-                    <div class="pt-2 flex gap-2">
-                        <button type="button" onclick="saveAndNextReview()" class="flex-1 py-3 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold text-xs shadow transition">
-                            <i class="fa-solid fa-check ml-1"></i> حفظ والانتقال للتالية
-                        </button>
-                        <button type="button" onclick="saveAndCloseReview()" class="py-3 px-4 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-bold text-xs transition">حفظ وإغلاق</button>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">أيام الشهر الغائب فيها (أرقام الأيام مفصولة بفاصلة، مثل: 03, 09, 14)</label>
+                    <input type="text" id="attEditDaysList" dir="ltr" placeholder="03, 09" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-marmara-teal focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none">
+                    <p class="text-[10px] text-slate-500 mt-1">يُحتسب عدد أيام الغياب تلقائياً حسب عدد الأيام المدخلة في الشهر.</p>
+                </div>
+                <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+                    <button type="button" onclick="deleteAttendanceRecordFromModal()" class="py-2.5 px-3.5 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 border border-red-200 rounded-xl font-bold transition flex items-center gap-1">
+                        <i class="fa-solid fa-trash-can"></i> حذف السجل
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeAttendanceEditModal()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold">إلغاء</button>
+                        <button type="button" onclick="saveAttendanceEditModal()" class="py-2.5 px-5 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold shadow">حفظ التعديل</button>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== PROGRESS MODAL ==================== -->
-    <div id="progressModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 text-center space-y-4">
-            <div class="w-12 h-12 mx-auto rounded-2xl bg-marmara-softTeal text-marmara-teal flex items-center justify-center text-xl">
-                <i class="fa-solid fa-gear fa-spin"></i>
-            </div>
-            <div>
-                <h3 class="text-sm font-black text-marmara-navy font-cairo">جاري تجهيز البطاقات عالية الدقة...</h3>
-                <p id="progressModalText" class="text-xs text-slate-500 mt-1">يرجى الانتظار لحظات</p>
-            </div>
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div id="progressModalBar" class="h-full bg-marmara-teal transition-all duration-150" style="width: 10%"></div>
             </div>
         </div>
     </div>
@@ -2313,163 +2370,226 @@ function doGet(e) {
             if (sigPh) {
                 sigPh.classList.add('hidden');
             }
+            applySignatureTransformUI();
         }
 
-        function removeBlackBackgroundFromSignature(img, callback) {
+        function applySignatureTransformUI() {
+            const sigImg = document.getElementById('attSignatureImg');
+            const scaleVal = parseInt(localStorage.getItem('marmara_sig_scale') || '100', 10) || 100;
+            const rotateVal = parseInt(localStorage.getItem('marmara_sig_rotate') || '0', 10) || 0;
+
+            const scaleRange = document.getElementById('sigScaleRange');
+            const rotateRange = document.getElementById('sigRotateRange');
+            const scaleLabel = document.getElementById('sigScaleLabel');
+            const rotateLabel = document.getElementById('sigRotateLabel');
+
+            if (scaleRange) scaleRange.value = String(scaleVal);
+            if (rotateRange) rotateRange.value = String(rotateVal);
+            if (scaleLabel) scaleLabel.textContent = `${scaleVal}%`;
+            if (rotateLabel) rotateLabel.textContent = `${rotateVal}°`;
+
+            if (sigImg) {
+                sigImg.style.transform = `scale(${scaleVal / 100}) rotate(${rotateVal}deg)`;
+            }
+        }
+
+        function onSignatureTransformChange() {
+            const scaleRange = document.getElementById('sigScaleRange');
+            const rotateRange = document.getElementById('sigRotateRange');
+            const scaleVal = scaleRange ? (parseInt(scaleRange.value, 10) || 100) : 100;
+            const rotateVal = rotateRange ? (parseInt(rotateRange.value, 10) || 0) : 0;
             try {
-                const maxW = 420;
-                const scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
-                const w = Math.max(1, Math.round(img.naturalWidth * scale));
-                const h = Math.max(1, Math.round(img.naturalHeight * scale));
-                const c = document.createElement('canvas');
-                c.width = w;
-                c.height = h;
-                const ctx = c.getContext('2d', { willReadFrequently: true });
-                ctx.drawImage(img, 0, 0, w, h);
-
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const d = imgData.data;
-                let minX = w, minY = h, maxX = 0, maxY = 0;
-
-                for (let i = 0; i < d.length; i += 4) {
-                    const r = d[i], g = d[i + 1], b = d[i + 2];
-                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-                    const maxCh = Math.max(r, g, b);
-                    if (lum < 34 && maxCh < 42) {
-                        d[i + 3] = 0;
-                    } else {
-                        const alphaFactor = Math.min(1, Math.max(0.15, (lum - 24) / 70));
-                        d[i + 3] = Math.round(d[i + 3] * alphaFactor);
-                        const pxIndex = i / 4;
-                        const x = pxIndex % w;
-                        const y = Math.floor(pxIndex / w);
-                        if (x < minX) minX = x;
-                        if (x > maxX) maxX = x;
-                        if (y < minY) minY = y;
-                        if (y > maxY) maxY = y;
-                    }
-                }
-                ctx.putImageData(imgData, 0, 0);
-
-                if (maxX > minX && maxY > minY) {
-                    const pad = 6;
-                    const sx = Math.max(0, minX - pad);
-                    const sy = Math.max(0, minY - pad);
-                    const sw = Math.min(w - sx, (maxX - minX) + pad * 2);
-                    const sh = Math.min(h - sy, (maxY - minY) + pad * 2);
-                    const trimmed = document.createElement('canvas');
-                    trimmed.width = sw;
-                    trimmed.height = sh;
-                    trimmed.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
-                    callback(trimmed.toDataURL('image/png'));
-                    return;
-                }
-                callback(c.toDataURL('image/png'));
-            } catch (e) {
-                callback(FIXED_MANAGER_SIGNATURE_SVG);
-            }
+                localStorage.setItem('marmara_sig_scale', String(scaleVal));
+                localStorage.setItem('marmara_sig_rotate', String(rotateVal));
+            } catch (e) {}
+            applySignatureTransformUI();
         }
 
-        function initFixedManagerSignature() {
-            const savedSig = localStorage.getItem('marmara_manager_signature');
-            if (savedSig) {
-                applySignatureImageToUI(savedSig);
-                return;
-            }
-            applySignatureImageToUI(FIXED_MANAGER_SIGNATURE_SVG);
+        function fitAttendanceSheetToViewport() {
+            const viewport = document.getElementById('attendanceSheetViewport');
+            const scaler = document.getElementById('attendanceSheetScaler');
+            const sheet = document.getElementById('attendanceExportSheet');
+            if (!viewport || !scaler || !sheet) return;
 
-            if (window.location.protocol !== 'file:') {
-                const probe = new Image();
-                probe.crossOrigin = 'anonymous';
-                probe.onload = function() {
-                    removeBlackBackgroundFromSignature(probe, cleanPng => {
-                        applySignatureImageToUI(cleanPng);
-                    });
-                };
-                probe.onerror = function() {
-                    applySignatureImageToUI(FIXED_MANAGER_SIGNATURE_SVG);
-                };
-                probe.src = '5821445033335395039.jpg';
-            }
+            const availW = viewport.clientWidth || window.innerWidth - 32;
+            const sheetW = sheet.offsetWidth || 760;
+            const scale = Math.min(1, availW / sheetW);
+
+            scaler.style.transform = `scale(${scale})`;
+            const naturalH = sheet.offsetHeight || 500;
+            scaler.style.height = `${Math.ceil(naturalH * scale)}px`;
+            scaler.style.width = `${sheetW}px`;
         }
 
-        function initAttendanceControls() {
-            const todayIso = getTodayISOString();
-            selectedAttendanceDayDate = todayIso;
-            selectedAttendanceMonth = todayIso.slice(0, 7);
-
-            const dayInput = document.getElementById('attendanceDayDateInput');
-            const monthInput = document.getElementById('attendanceMonthInput');
-            if (dayInput) dayInput.value = selectedAttendanceDayDate;
-            if (monthInput) monthInput.value = selectedAttendanceMonth;
-
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('tab-attendance')?.classList.contains('hidden')) {
+                fitAttendanceSheetToViewport();
+            }
+        });
+        function resetAttendanceSignatureToDefault() {
+            try {
+                localStorage.removeItem('marmara_manager_signature');
+                localStorage.removeItem('marmara_sig_scale');
+                localStorage.removeItem('marmara_sig_rotate');
+            } catch (e) {}
             initFixedManagerSignature();
-            renderAttendanceSheetUI();
+            showToast('تمت استعادة التوقيع المثبّت وإعداداته الافتراضية', 'info');
         }
 
-        function onAttendanceMonthChange() {
-            const mVal = document.getElementById('attendanceMonthInput').value;
-            if (mVal) {
-                selectedAttendanceMonth = mVal;
-                if (!selectedAttendanceDayDate.startsWith(mVal)) {
-                    selectedAttendanceDayDate = `${mVal}-01`;
-                    const dayEl = document.getElementById('attendanceDayDateInput');
-                    if (dayEl) dayEl.value = selectedAttendanceDayDate;
-                }
-                renderAttendanceSheetUI();
+        function addStudentAbsenceToMonth(monthStr, dateStr, id, name, section) {
+            const cleanName = String(name || '').trim();
+            const cleanId = toLatinDigits(id || '').trim();
+            if (!cleanName && !cleanId) return false;
+
+            if (!monthlyAttendanceStore[monthStr]) {
+                monthlyAttendanceStore[monthStr] = {};
             }
-        }
+            const monthMap = monthlyAttendanceStore[monthStr];
 
-        function onAttendanceDayDateChange() {
-            const dVal = document.getElementById('attendanceDayDateInput').value;
-            if (dVal) {
-                selectedAttendanceDayDate = dVal;
-                const monthFromDay = dVal.slice(0, 7);
-                selectedAttendanceMonth = monthFromDay;
-                const mEl = document.getElementById('attendanceMonthInput');
-                if (mEl) mEl.value = monthFromDay;
-                renderAttendanceSheetUI();
+            const dbMatch = cleanId ? findStudentRecordById(cleanId) : null;
+            const finalId = cleanId || (dbMatch && dbMatch.id) || '';
+            const finalName = cleanName || (dbMatch && dbMatch.name) || `طالب ${finalId}`;
+            const finalSection = (section && section.trim()) || (dbMatch && dbMatch.grade) || 'شعب غير محددة';
+            const key = buildAttendanceStudentKey(finalId, finalName);
+
+            if (!monthMap[key]) {
+                monthMap[key] = {
+                    key,
+                    id: finalId,
+                    name: finalName,
+                    section: finalSection,
+                    dates: []
+                };
+            } else {
+                if (finalId && !monthMap[key].id) monthMap[key].id = finalId;
+                if (finalName && (!monthMap[key].name || monthMap[key].name.startsWith('طالب '))) monthMap[key].name = finalName;
+                if (finalSection && finalSection !== 'شعب غير محددة') monthMap[key].section = finalSection;
             }
-        }
 
-        function setAttendanceViewScope(scope) {
-            attendanceViewScope = scope === 'month' ? 'month' : 'day';
-            const dayBtn = document.getElementById('attScopeBtn-day');
-            const monthBtn = document.getElementById('attScopeBtn-month');
-            if (dayBtn && monthBtn) {
-                dayBtn.className = attendanceViewScope === 'day'
-                    ? 'px-3 py-1 rounded-lg bg-marmara-navy text-white shadow-sm transition'
-                    : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
-                monthBtn.className = attendanceViewScope === 'month'
-                    ? 'px-3 py-1 rounded-lg bg-marmara-navy text-white shadow-sm transition'
-                    : 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            if (dateStr && !monthMap[key].dates.includes(dateStr)) {
+                monthMap[key].dates.push(dateStr);
+                monthMap[key].dates.sort();
             }
-            renderAttendanceSheetUI();
+            return true;
         }
 
-        function handleAttendanceSignatureUpload(event) {
+        function handleAttendanceExcelImport(event) {
             const file = event.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    removeBlackBackgroundFromSignature(img, cleanPng => {
-                        try { localStorage.setItem('marmara_manager_signature', cleanPng); } catch (err) {}
-                        applySignatureImageToUI(cleanPng);
-                        showToast('تم حفظ وتثبيت توقيع المدير بنجاح');
-                    });
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
+            const activeDate = selectedAttendanceDayDate || getTodayISOString();
+            const activeMonth = selectedAttendanceMonth || activeDate.slice(0, 7);
+
+            parseExcelFile(file, rows => {
+                if (!rows || rows.length === 0) {
+                    showToast('ملف Excel فارغ أو غير متوافق', 'error');
+                    return;
+                }
+                let count = 0;
+                rows.forEach(r => {
+                    const ok = addStudentAbsenceToMonth(activeMonth, activeDate, r.id, r.name, r.grade);
+                    if (ok) count++;
+                });
+                saveMonthlyAttendanceStore();
+                renderAttendanceSheetUI();
+                showToast(`تم استيراد ${count} طالب إلى سجل الغياب لشهر ${activeMonth}`);
+            });
             event.target.value = '';
         }
 
-        function resetAttendanceSignatureToDefault() {
-            try { localStorage.removeItem('marmara_manager_signature'); } catch (e) {}
-            initFixedManagerSignature();
-            showToast('تمت استعادة التوقيع المثبّت للكشف', 'info');
+        function downloadAttendanceExcelTemplate() {
+            if (typeof XLSX === 'undefined') {
+                showToast('مكتبة Excel غير محمّلة', 'error');
+                return;
+            }
+            const sample = [
+                { 'رقم الطالب': '1004', 'اسم الطالب': 'أحمد محمد العلي', 'الشعبة': 'العاشر الثانوي' },
+                { 'رقم الطالب': '1005', 'اسم الطالب': 'سارة محمود الخالد', 'الشعبة': 'التاسع الأساسي' }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
+            XLSX.writeFile(wb, 'Marmara_Attendance_Template.xlsx');
+            showToast('تم تحميل نموذج ملف الغياب Excel');
+        }
+
+        function openAttendanceEditModal(monthKey, studentKey) {
+            const rec = monthlyAttendanceStore[monthKey] && monthlyAttendanceStore[monthKey][studentKey];
+            if (!rec) return;
+
+            document.getElementById('attEditMonthKey').value = monthKey;
+            document.getElementById('attEditStudentKey').value = studentKey;
+            document.getElementById('attEditName').value = rec.name || '';
+            document.getElementById('attEditId').value = rec.id || '';
+            document.getElementById('attEditSection').value = rec.section || 'شعب غير محددة';
+            const dayNums = (rec.dates || []).map(d => d.slice(8, 10)).join(', ');
+            document.getElementById('attEditDaysList').value = dayNums;
+            document.getElementById('attendanceEditModal').classList.remove('hidden');
+            document.getElementById('attEditName').focus();
+        }
+
+        function closeAttendanceEditModal() {
+            document.getElementById('attendanceEditModal').classList.add('hidden');
+        }
+
+        function saveAttendanceEditModal() {
+            const monthKey = document.getElementById('attEditMonthKey').value;
+            const studentKey = document.getElementById('attEditStudentKey').value;
+            const monthMap = monthlyAttendanceStore[monthKey];
+            if (!monthMap || !monthMap[studentKey]) return;
+
+            const newName = document.getElementById('attEditName').value.trim();
+            const newId = toLatinDigits(document.getElementById('attEditId').value.trim());
+            const newSection = document.getElementById('attEditSection').value.trim() || 'شعب غير محددة';
+            const rawDays = toLatinDigits(document.getElementById('attEditDaysList').value || '');
+
+            if (!newName && !newId) {
+                showToast('يرجى إدخال اسم الطالب أو رقمه', 'error');
+                return;
+            }
+
+            const parsedDates = rawDays
+                .split(/[,،\s]+/)
+                .map(part => parseInt(part.trim(), 10))
+                .filter(n => !isNaN(n) && n >= 1 && n <= 31)
+                .map(n => `${monthKey}-${String(n).padStart(2, '0')}`);
+
+            const uniqueDates = Array.from(new Set(parsedDates)).sort();
+            const fallbackDate = selectedAttendanceDayDate && selectedAttendanceDayDate.startsWith(monthKey)
+                ? selectedAttendanceDayDate
+                : `${monthKey}-01`;
+
+            const updatedRec = {
+                ...monthMap[studentKey],
+                id: newId,
+                name: newName || `طالب ${newId}`,
+                section: newSection,
+                dates: uniqueDates.length > 0 ? uniqueDates : [fallbackDate]
+            };
+
+            const newKey = buildAttendanceStudentKey(updatedRec.id, updatedRec.name);
+            updatedRec.key = newKey;
+            delete monthMap[studentKey];
+            monthMap[newKey] = updatedRec;
+
+            saveMonthlyAttendanceStore();
+            closeAttendanceEditModal();
+            renderAttendanceSheetUI();
+            showToast('تم حفظ تعديل بيانات الغياب بنجاح');
+        }
+
+        function deleteAttendanceRecordFromModal() {
+            const monthKey = document.getElementById('attEditMonthKey').value;
+            const studentKey = document.getElementById('attEditStudentKey').value;
+            if (monthlyAttendanceStore[monthKey] && monthlyAttendanceStore[monthKey][studentKey]) {
+                delete monthlyAttendanceStore[monthKey][studentKey];
+                if (Object.keys(monthlyAttendanceStore[monthKey]).length === 0) {
+                    delete monthlyAttendanceStore[monthKey];
+                }
+                saveMonthlyAttendanceStore();
+                closeAttendanceEditModal();
+                renderAttendanceSheetUI();
+                showToast('تم حذف سجل غياب الطالب', 'info');
+            }
         }
 
         function processMonthlyAttendanceText() {
@@ -2485,11 +2605,6 @@ function doGet(e) {
             const mEl = document.getElementById('attendanceMonthInput');
             if (mEl) mEl.value = activeMonth;
 
-            if (!monthlyAttendanceStore[activeMonth]) {
-                monthlyAttendanceStore[activeMonth] = {};
-            }
-            const monthMap = monthlyAttendanceStore[activeMonth];
-
             const normalizedLines = toLatinDigits(rawText)
                 .replace(/(\d{2,10})\s*-/g, '\n$1 - ')
                 .split('\n');
@@ -2497,39 +2612,6 @@ function doGet(e) {
             let currentSection = 'شعب غير محددة';
             const stuckRegex = /(.*?)(ذكور|إناث|اناث|علمي|أدبي|ادبي|ثالثة|ثانية|أولى|اولى|عاشر|حادي|ثاني|شعبة|صف)(.*?)(\d+)$/;
             let processedEntries = 0;
-
-            const recordAbsenceForStudent = (id, name, section) => {
-                const cleanName = String(name || '').trim();
-                const cleanId = toLatinDigits(id || '').trim();
-                if (!cleanName && !cleanId) return;
-
-                const dbMatch = cleanId ? findStudentRecordById(cleanId) : null;
-                const finalId = cleanId || (dbMatch && dbMatch.id) || '';
-                const finalName = cleanName || (dbMatch && dbMatch.name) || `طالب ${finalId}`;
-                const finalSection = (section && section.trim()) || (dbMatch && dbMatch.grade) || 'شعب غير محددة';
-                const key = buildAttendanceStudentKey(finalId, finalName);
-
-                if (!monthMap[key]) {
-                    monthMap[key] = {
-                        key,
-                        id: finalId,
-                        name: finalName,
-                        section: finalSection,
-                        dates: []
-                    };
-                } else {
-                    if (finalId && !monthMap[key].id) monthMap[key].id = finalId;
-                    if (finalName && (!monthMap[key].name || monthMap[key].name.startsWith('طالب '))) monthMap[key].name = finalName;
-                    if (finalSection && finalSection !== 'شعب غير محددة') monthMap[key].section = finalSection;
-                }
-
-                // Add date once per day so repeated entries on the same day do not double-count the same date
-                if (!monthMap[key].dates.includes(activeDate)) {
-                    monthMap[key].dates.push(activeDate);
-                    monthMap[key].dates.sort();
-                }
-                processedEntries++;
-            };
 
             for (let rawLine of normalizedLines) {
                 const line = rawLine.trim();
@@ -2542,11 +2624,11 @@ function doGet(e) {
                     const stuckMatch = restPart.match(stuckRegex);
 
                     if (stuckMatch && stuckMatch[1].trim().length > 2) {
-                        recordAbsenceForStudent(idPart, stuckMatch[1].trim(), currentSection);
+                        if (addStudentAbsenceToMonth(activeMonth, activeDate, idPart, stuckMatch[1].trim(), currentSection)) processedEntries++;
                         const nextSec = (stuckMatch[2] + stuckMatch[3]).trim();
                         if (nextSec) currentSection = nextSec;
                     } else {
-                        recordAbsenceForStudent(idPart, restPart, currentSection);
+                        if (addStudentAbsenceToMonth(activeMonth, activeDate, idPart, restPart, currentSection)) processedEntries++;
                     }
                 } else {
                     const secClean = line.replace(/\s+\d+$/, '').replace(/^[-–—]+|[-–—]+$/g, '').trim();
@@ -2566,105 +2648,17 @@ function doGet(e) {
             renderAttendanceSheetUI();
             showToast(`تم تسجيل ${processedEntries} طالب في شهر ${activeMonth} واحتساب أيام الغياب تلقائياً`);
         }
-
-        function clearCurrentDayAttendance() {
-            const activeDate = selectedAttendanceDayDate || getTodayISOString();
-            const activeMonth = activeDate.slice(0, 7);
-            const monthMap = monthlyAttendanceStore[activeMonth];
-            if (!monthMap) {
-                showToast('لا يوجد غياب مسجل في هذا اليوم', 'info');
-                return;
-            }
-
-            let removed = 0;
-            Object.keys(monthMap).forEach(k => {
-                const rec = monthMap[k];
-                const beforeLen = rec.dates.length;
-                rec.dates = rec.dates.filter(d => d !== activeDate);
-                if (rec.dates.length < beforeLen) removed++;
-                if (rec.dates.length === 0) delete monthMap[k];
-            });
-
-            if (Object.keys(monthMap).length === 0) {
-                delete monthlyAttendanceStore[activeMonth];
-            }
-
-            saveMonthlyAttendanceStore();
-            renderAttendanceSheetUI();
-            showToast(removed > 0 ? `تمت إزالة غياب ${removed} طالب ليوم ${activeDate}` : 'لا يوجد غياب مسجل في اليوم المحدد', 'info');
-        }
-
-        function requestClearCurrentMonthAttendance() {
-            const activeMonth = selectedAttendanceMonth || getTodayISOString().slice(0, 7);
-            if (!monthlyAttendanceStore[activeMonth]) {
-                showToast('سجل هذا الشهر فارغ بالفعل', 'info');
-                return;
-            }
-            openConfirmModal(
-                'مسح سجل الغياب الشهري',
-                `هل أنت متأكد من حذف جميع سجلات الغياب المحفوظة لشهر (${activeMonth})؟`,
-                () => {
-                    delete monthlyAttendanceStore[activeMonth];
-                    saveMonthlyAttendanceStore();
-                    renderAttendanceSheetUI();
-                    showToast(`تم مسح سجل غياب شهر ${activeMonth}`, 'info');
-                }
-            );
-        }
-
-        function renderAttendanceSheetUI() {
-            const tbody = document.getElementById('attendanceSheetTableBody');
-            if (!tbody) return;
-
-            const activeDate = selectedAttendanceDayDate || getTodayISOString();
-            const activeMonth = selectedAttendanceMonth || activeDate.slice(0, 7);
-            const monthMap = monthlyAttendanceStore[activeMonth] || {};
-            const allMonthRecords = Object.values(monthMap);
-
-            // Update header date & month metadata
-            const dateParts = activeDate.split('-').map(Number);
-            const dateObj = (dateParts.length === 3 && !dateParts.some(isNaN))
-                ? new Date(dateParts[0], dateParts[1] - 1, dateParts[2])
-                : new Date();
-
-            const dayNameEl = document.getElementById('attSheetDayName');
-            const dateTextEl = document.getElementById('attSheetDateText');
-            const monthLabelEl = document.getElementById('attSheetMonthLabel');
-            const mainTitleEl = document.getElementById('attSheetMainTitle');
-            const statsBadgeEl = document.getElementById('monthlyStatsBadge');
-
-            if (dayNameEl) dayNameEl.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(dateObj);
-            if (dateTextEl) dateTextEl.textContent = activeDate;
-            if (monthLabelEl) {
-                const monthName = new Intl.DateTimeFormat('ar-EG', { year: 'numeric', month: 'long' }).format(dateObj);
-                monthLabelEl.textContent = `السجل الشهري: ${monthName} (${activeMonth})`;
-            }
-            if (mainTitleEl) {
-                mainTitleEl.textContent = attendanceViewScope === 'month'
-                    ? 'كشف الغياب الشهري التراكمي'
-                    : 'كشف الغياب اليومي وأيام الغياب الشهرية';
-            }
-
-            const totalAbsencesInMonth = allMonthRecords.reduce((sum, r) => sum + (r.dates ? r.dates.length : 0), 0);
-            if (statsBadgeEl) {
-                statsBadgeEl.textContent = `${allMonthRecords.length} طالب • ${totalAbsencesInMonth} يوم غياب`;
-            }
-
-            // Filter records by selected scope ('day' or 'month')
-            const visibleRecords = attendanceViewScope === 'month'
-                ? allMonthRecords.filter(r => r.dates && r.dates.length > 0)
-                : allMonthRecords.filter(r => r.dates && r.dates.includes(activeDate));
-
             if (visibleRecords.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="5" class="border-2 border-marmara-navy px-4 py-10 text-center text-slate-400 font-bold text-sm">
+                        <td colspan="6" class="border-2 border-marmara-navy px-4 py-10 text-center text-slate-400 font-bold text-sm">
                             ${attendanceViewScope === 'month'
                                 ? `لا توجد حالات غياب مسجلة في شهر (${activeMonth}) حتى الآن.`
                                 : `لا توجد حالات غياب مسجلة في تاريخ (${activeDate}).`}
                         </td>
                     </tr>
                 `;
+                fitAttendanceSheetToViewport();
                 return;
             }
 
@@ -2681,7 +2675,7 @@ function doGet(e) {
                 const secRow = document.createElement('tr');
                 secRow.className = 'bg-marmara-navy text-white';
                 secRow.innerHTML = `
-                    <td colspan="5" class="border-2 border-marmara-navy px-4 py-2 font-black text-sm text-center font-cairo">
+                    <td colspan="6" class="border-2 border-marmara-navy px-4 py-2 font-black text-sm text-center font-cairo">
                         شعبة: ${escapeHtml(sec)}
                     </td>
                 `;
@@ -2691,28 +2685,35 @@ function doGet(e) {
                     const monthDaysCount = rec.dates ? rec.dates.length : 1;
                     const shortDates = (rec.dates || []).map(d => d.slice(8, 10)).join('، ');
                     const isRepeated = monthDaysCount > 1;
+                    const safeKeyJs = String(rec.key || '').replace(/'/g, "\\'");
 
                     const tr = document.createElement('tr');
                     tr.className = isRepeated ? 'bg-amber-50/80' : (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50');
                     tr.innerHTML = `
-                        <td class="border-2 border-marmara-navy px-3 py-2 text-center font-bold">${idx + 1}</td>
-                        <td class="border-2 border-marmara-navy px-3 py-2 text-center font-mono font-black text-marmara-teal" dir="ltr">${escapeHtml(rec.id || '-')}</td>
-                        <td class="border-2 border-marmara-navy px-4 py-2 font-extrabold text-marmara-navy">${escapeHtml(rec.name)}</td>
-                        <td class="border-2 border-marmara-navy px-3 py-2 text-center font-black">
+                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-bold">${idx + 1}</td>
+                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-mono font-black text-marmara-teal" dir="ltr">${escapeHtml(rec.id || '-')}</td>
+                        <td class="border-2 border-marmara-navy px-3.5 py-2 font-extrabold text-marmara-navy">${escapeHtml(rec.name)}</td>
+                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-black">
                             <span class="inline-block px-2.5 py-0.5 rounded-full text-xs ${isRepeated ? 'bg-amber-200 text-amber-950 border border-amber-400' : 'bg-marmara-softTeal text-marmara-teal border border-marmara-teal/30'}">
                                 ${monthDaysCount} ${monthDaysCount === 1 ? 'يوم' : 'أيام'}
                             </span>
                         </td>
-                        <td class="border-2 border-marmara-navy px-3 py-2 text-center font-mono text-[11px] font-bold text-slate-600" dir="ltr">${escapeHtml(shortDates || '-')}</td>
+                        <td class="border-2 border-marmara-navy px-2.5 py-2 text-center font-mono text-[11px] font-bold text-slate-600" dir="ltr">${escapeHtml(shortDates || '-')}</td>
+                        <td data-hide-on-export="true" class="border-2 border-marmara-navy px-2 py-1.5 text-center bg-white">
+                            <button type="button" onclick="openAttendanceEditModal('${activeMonth}', '${safeKeyJs}')" class="py-1 px-2.5 bg-marmara-softTeal hover:bg-marmara-teal hover:text-white text-marmara-navy border border-marmara-teal/30 rounded-lg text-[11px] font-extrabold transition" title="تعديل الاسم أو الرقم أو الأيام">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </td>
                     `;
                     tbody.appendChild(tr);
                 });
             });
+            fitAttendanceSheetToViewport();
         }
 
         async function exportAttendanceSheetImage() {
             const tbody = document.getElementById('attendanceSheetTableBody');
-            if (!tbody || tbody.querySelector('td[colspan="5"]')) {
+            if (!tbody || tbody.querySelector('td[colspan="6"]')) {
                 showToast('لا يوجد بيانات في الكشف لتصديرها كصورة', 'error');
                 return;
             }
@@ -2722,8 +2723,15 @@ function doGet(e) {
             }
 
             const sheetEl = document.getElementById('attendanceExportSheet');
+            const scalerEl = document.getElementById('attendanceSheetScaler');
+            const prevTransform = scalerEl ? scalerEl.style.transform : '';
+            const hiddenExportNodes = Array.from(sheetEl.querySelectorAll('[data-hide-on-export="true"]'));
+
             showProgressModal('جاري تجهيز صورة كشف الغياب الشهري...', 40);
             try {
+                if (scalerEl) scalerEl.style.transform = 'scale(1)';
+                hiddenExportNodes.forEach(el => el.classList.add('hidden'));
+
                 if (document.fonts && document.fonts.ready) await document.fonts.ready;
                 await waitForImagesLoaded(sheetEl);
                 const canvas = await html2canvas(sheetEl, {
@@ -2743,212 +2751,10 @@ function doGet(e) {
                 console.error('Attendance Image Export Error:', e);
                 hideProgressModal();
                 showToast('حدث خطأ أثناء تصدير صورة الكشف', 'error');
-            }
-        }
-
-        function updateIssueMatchBadge(match) {
-            const matchBadge = document.getElementById('issueIdMatchBadge');
-            if (!matchBadge) return;
-            if (!match) {
-                matchBadge.classList.add('hidden');
-                return;
-            }
-            matchBadge.classList.remove('hidden');
-            if (match.qrImg) {
-                matchBadge.textContent = '✓ QR مقصوص من القاعدة';
-                matchBadge.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-            } else if (match.qrLink) {
-                matchBadge.textContent = '✓ رابط QR من القاعدة';
-                matchBadge.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-marmara-softTeal text-marmara-teal';
-            } else {
-                matchBadge.textContent = '✓ بالقاعدة (بدون QR)';
-                matchBadge.className = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
-            }
-        }
-
-        function syncCurrentIssueIdFromDB(showNotify = false) {
-            const idEl = document.getElementById('issueId');
-            if (!idEl) return;
-            const rawId = toLatinDigits(idEl.value.trim());
-            const norm = normalizeId(rawId);
-            if (!norm) {
-                updateIssueMatchBadge(null);
-                return;
-            }
-            const match = findStudentRecordById(rawId);
-            if (match) {
-                const needsFill = (issueMatchedDbId !== norm) || (!issueQrImg && Boolean(match.qrImg)) || (!document.getElementById('issueQrLink').value.trim() && Boolean(match.qrLink));
-                if (needsFill) {
-                    if (match.name) document.getElementById('issueName').value = match.name;
-                    if (match.grade) document.getElementById('issueGrade').value = match.grade;
-                    if (match.qrLink) document.getElementById('issueQrLink').value = match.qrLink;
-                    if (match.qrImg) issueQrImg = match.qrImg;
-                    issueMatchedDbId = norm;
-                    setIssueGender(normalizeGender(match.gender, 'male'));
-                    if (showNotify) {
-                        showToast(`تم جلب بيانات (${match.name || match.id})${match.qrImg ? ' ورمز QR المقصوص' : ''} تلقائياً`);
-                    }
-                }
-                updateIssueMatchBadge(match);
-            } else {
-                updateIssueMatchBadge(null);
-            }
-        }
-
-        function onIssueIdInput() {
-            const rawId = toLatinDigits(document.getElementById('issueId').value.trim());
-            const norm = normalizeId(rawId);
-            if (norm) {
-                const match = findStudentRecordById(rawId);
-                if (match) {
-                    const needsFill = (issueMatchedDbId !== norm) || (!issueQrImg && Boolean(match.qrImg)) || (!document.getElementById('issueQrLink').value.trim() && Boolean(match.qrLink));
-                    if (needsFill) {
-                        applyStudentFromDB(match, false);
-                        showToast(`تم جلب بيانات الطالب (${match.name || match.id})${match.qrImg ? ' ورمز QR المقصوص' : ''} تلقائياً من القاعدة`);
-                        return;
-                    }
-                    updateIssueMatchBadge(match);
-                    refreshIssuePreview();
-                    return;
-                }
-            }
-            updateIssueMatchBadge(null);
-            if (issueMatchedDbId && issueMatchedDbId !== norm) {
-                issueQrImg = '';
-                document.getElementById('issueQrLink').value = '';
-                issueMatchedDbId = null;
-            }
-            refreshIssuePreview();
-        }
-
-        function handleQuickDbSearch(q, showAllOnFocus = false) {
-            const box = document.getElementById('quickDbResults');
-            const query = toLatinDigits(q || '').toLowerCase();
-            const allStudents = getAllKnownStudents();
-            if (allStudents.length === 0) {
-                if (showAllOnFocus) {
-                    box.innerHTML = `<div class="p-3 text-center text-xs text-slate-400 font-bold">لا يوجد طلاب محفوظون بعد — اذهب لتبويب «أرشفة مجلد البطاقات» لحفظهم</div>`;
-                    box.classList.remove('hidden');
-                } else {
-                    box.classList.add('hidden');
-                }
-                return;
-            }
-            if (!query && !showAllOnFocus) {
-                box.classList.add('hidden');
-                return;
-            }
-            const matches = (query
-                ? allStudents.filter(s => normalizeId(s.id).includes(normalizeId(query)) || (s.name || '').toLowerCase().includes(query))
-                : allStudents
-            ).slice(0, 25);
-
-            if (matches.length === 0) {
-                box.innerHTML = `<div class="p-3 text-center text-xs text-slate-400 font-bold">لا توجد نتائج مطابقة</div>`;
-                box.classList.remove('hidden');
-                return;
-            }
-
-            box.innerHTML = '';
-            matches.forEach(st => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'w-full text-right px-3 py-2 hover:bg-marmara-softTeal transition flex items-center justify-between gap-2';
-                btn.innerHTML = `
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        ${st.qrImg
-                            ? `<img src="${st.qrImg}" class="w-8 h-8 rounded border border-slate-200 bg-white p-0.5 object-contain qr-crisp shrink-0" alt="QR">`
-                            : `<div class="w-8 h-8 rounded border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-400 text-xs shrink-0"><i class="fa-solid fa-qrcode"></i></div>`}
-                        <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-marmara-navy truncate">${escapeHtml(st.name || 'بدون اسم')}</div>
-                            <div class="text-[10px] text-slate-500 font-mono" dir="ltr">ID: ${escapeHtml(st.id)} • ${escapeHtml(st.grade || '')}</div>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${st.qrImg ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : (st.qrLink ? 'bg-marmara-softTeal text-marmara-teal' : 'bg-slate-100 text-slate-400')}">
-                        ${st.qrImg ? 'QR مقصوص ✓' : (st.qrLink ? 'رابط QR ✓' : 'بدون QR')}
-                    </span>
-                `;
-                btn.onclick = () => {
-                    box.classList.add('hidden');
-                    document.getElementById('quickDbSearch').value = '';
-                    applyStudentFromDB(st, true);
-                };
-                box.appendChild(btn);
-            });
-            box.classList.remove('hidden');
-        }
-
-        document.addEventListener('click', e => {
-            const box = document.getElementById('quickDbResults');
-            const inp = document.getElementById('quickDbSearch');
-            if (box && inp && !box.contains(e.target) && e.target !== inp) {
-                box.classList.add('hidden');
-            }
-        });
-
-        function setIssueCardType(type) {
-            issueCardType = type;
-            ['student', 'parent', 'both'].forEach(t => {
-                const btn = document.getElementById(`typeBtn-${t}`);
-                if (!btn) return;
-                if (t === type) {
-                    btn.className = 'py-2.5 px-2 rounded-xl border-2 border-marmara-teal bg-marmara-softTeal text-marmara-navy font-extrabold text-xs transition flex flex-col items-center gap-1 shadow-sm';
-                } else {
-                    btn.className = 'py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-extrabold text-xs transition flex flex-col items-center gap-1';
-                }
-            });
-
-            document.getElementById('issueStudentPhotoSection').classList.toggle('hidden', type === 'parent');
-            document.getElementById('issueParentQrCropSection').classList.toggle('hidden', type === 'student');
-            document.getElementById('issueQrLinkSection').classList.toggle('hidden', type === 'student');
-            document.getElementById('previewTypeToggleWrap').classList.toggle('hidden', type !== 'both');
-
-            if (type === 'student') previewActiveType = 'student';
-            else if (type === 'parent') previewActiveType = 'parent';
-
-            const addBtnText = document.getElementById('btnAddToQueueText');
-            if (addBtnText) {
-                addBtnText.textContent = type === 'both' ? 'إضافة البطاقتين معاً إلى طابور الطباعة (A4)' : 'إضافة إلى طابور الطباعة (A4)';
-            }
-
-            if (type === 'parent' || type === 'both') {
-                syncCurrentIssueIdFromDB(false);
-            }
-            updatePreviewToggleStyles();
-            refreshIssuePreview();
-        }
-
-        function setIssueGender(g) {
-            issueGender = normalizeGender(g, 'male');
-            const mBtn = document.getElementById('issueGenderMale');
-            const fBtn = document.getElementById('issueGenderFemale');
-            if (mBtn && fBtn) {
-                mBtn.className = issueGender === 'male'
-                    ? 'py-1.5 rounded-lg text-xs font-extrabold bg-marmara-navy text-white shadow-sm transition flex items-center justify-center gap-1'
-                    : 'py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
-                fBtn.className = issueGender === 'female'
-                    ? 'py-1.5 rounded-lg text-xs font-extrabold bg-marmara-teal text-white shadow-sm transition flex items-center justify-center gap-1'
-                    : 'py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
-            }
-            refreshIssuePreview();
-        }
-
-        function setPreviewActiveType(type) {
-            previewActiveType = type;
-            updatePreviewToggleStyles();
-            refreshIssuePreview();
-        }
-
-        function updatePreviewToggleStyles() {
-            const sb = document.getElementById('prevTypeBtn-student');
-            const pb = document.getElementById('prevTypeBtn-parent');
-            if (sb && pb) {
-                sb.className = previewActiveType === 'student'
-                    ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-marmara-teal text-white'
-                    : 'px-2.5 py-1 rounded-full text-[10px] font-extrabold text-marmara-navy';
-                pb.className = previewActiveType === 'parent'
-                    ? 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-marmara-teal text-white'
-                    : 'px-2.5 py-1 rounded-full text-[10px] font-extrabold text-marmara-navy';
+            } finally {
+                hiddenExportNodes.forEach(el => el.classList.remove('hidden'));
+                if (scalerEl) scalerEl.style.transform = prevTransform;
+                fitAttendanceSheetToViewport();
             }
         }
 
