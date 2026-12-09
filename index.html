@@ -600,6 +600,10 @@
                         </button>
                     </div>
 
+                    <button type="button" onclick="manualFullCloudSync()" class="py-2.5 px-3.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrows-rotate"></i> مزامنة الطابور بين الأجهزة
+                    </button>
+
                     <button type="button" onclick="requestClearQueue()" class="mr-auto py-2.5 px-3.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl font-bold text-xs transition flex items-center gap-1.5">
                         <i class="fa-solid fa-trash-can"></i> مسح الطابور
                     </button>
@@ -1172,46 +1176,55 @@
 }
 
 function doPost(e) {
-  var payload = JSON.parse(e.postData.contents);
-  var action = payload.action || "submitRequest";
+  var lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var action = payload.action || "submitRequest";
 
-  if (action === "pushWorkspace") {
-    var wSh = getOrCreateSheet("AppSyncState", ["UpdatedAt", "Revision", "ChunkIndex", "TotalChunks", "DataChunk"]);
-    var rawJson = JSON.stringify(payload.workspace || {});
-    var chunkSize = 40000;
-    var chunks = [];
-    for (var c = 0; c &lt; rawJson.length; c += chunkSize) {
-      chunks.push(rawJson.substring(c, c + chunkSize));
+    if (action === "pushWorkspace") {
+      var wSh = getOrCreateSheet("AppSyncState", ["UpdatedAt", "Revision", "ChunkIndex", "TotalChunks", "DataChunk"]);
+      var rawJson = JSON.stringify(payload.workspace || {});
+      var chunkSize = 35000;
+      var chunks = [];
+      for (var c = 0; c &lt; rawJson.length; c += chunkSize) {
+        chunks.push(rawJson.substring(c, c + chunkSize));
+      }
+      if (chunks.length === 0) chunks.push("{}");
+      wSh.clearContents();
+      wSh.appendRow(["UpdatedAt", "Revision", "ChunkIndex", "TotalChunks", "DataChunk"]);
+      var nowIso = new Date().toISOString();
+      var rev = String(payload.revision || Date.now());
+      chunks.forEach(function(ch, idx) {
+        wSh.appendRow([nowIso, rev, idx + 1, chunks.length, ch]);
+      });
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({ status: "ok", revision: rev })).setMimeType(ContentService.MimeType.JSON);
     }
-    if (chunks.length === 0) chunks.push("{}");
-    wSh.clearContents();
-    wSh.appendRow(["UpdatedAt", "Revision", "ChunkIndex", "TotalChunks", "DataChunk"]);
-    var nowIso = new Date().toISOString();
-    var rev = String(payload.revision || Date.now());
-    chunks.forEach(function(ch, idx) {
-      wSh.appendRow([nowIso, rev, idx + 1, chunks.length, ch]);
-    });
-    return ContentService.createTextOutput(JSON.stringify({ status: "ok", revision: rev })).setMimeType(ContentService.MimeType.JSON);
-  }
 
-  if (action === "syncStudents" &amp;&amp; Array.isArray(payload.students)) {
-    var sh = getOrCreateSheet("StudentsDB", ["ID", "Name", "Grade", "Gender", "QRLink"]);
-    var existing = {};
-    var rows = sh.getDataRange().getValues();
-    for (var i = 1; i &lt; rows.length; i++) existing[String(rows[i][0]).trim()] = i + 1;
-    payload.students.forEach(function(st) {
-      var id = String(st.id || "").trim();
-      if (!id) return;
-      var rowVals = [id, st.name || "", st.grade || "", st.gender || "male", st.qrLink || ""];
-      if (existing[id]) sh.getRange(existing[id], 1, 1, 5).setValues([rowVals]);
-      else sh.appendRow(rowVals);
-    });
+    if (action === "syncStudents" &amp;&amp; Array.isArray(payload.students)) {
+      var sh = getOrCreateSheet("StudentsDB", ["ID", "Name", "Grade", "Gender", "QRLink"]);
+      var existing = {};
+      var rows = sh.getDataRange().getValues();
+      for (var i = 1; i &lt; rows.length; i++) existing[String(rows[i][0]).trim()] = i + 1;
+      payload.students.forEach(function(st) {
+        var id = String(st.id || "").trim();
+        if (!id) return;
+        var rowVals = [id, st.name || "", st.grade || "", st.gender || "male", st.qrLink || ""];
+        if (existing[id]) sh.getRange(existing[id], 1, 1, 5).setValues([rowVals]);
+        else sh.appendRow(rowVals);
+      });
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var rSh = getOrCreateSheet("Requests", ["Timestamp", "RequestID", "ID", "Name", "Grade", "Gender", "CardType", "Photo"]);
+    rSh.appendRow([new Date(), payload.requestId || "", payload.id || "", payload.name || "", payload.grade || "", payload.gender || "male", payload.cardType || "student", payload.photo || ""]);
+    SpreadsheetApp.flush();
     return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
   }
-
-  var rSh = getOrCreateSheet("Requests", ["Timestamp", "RequestID", "ID", "Name", "Grade", "Gender", "CardType", "Photo"]);
-  rSh.appendRow([new Date(), payload.requestId || "", payload.id || "", payload.name || "", payload.grade || "", payload.gender || "male", payload.cardType || "student", payload.photo || ""]);
-  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doGet(e) {
@@ -1402,7 +1415,7 @@ function doGet(e) {
                     <img id="installModalIconPreview" src="" alt="أيقونة التطبيق" class="w-12 h-12 rounded-2xl shadow border border-slate-200">
                     <div>
                         <h3 class="text-sm font-black text-marmara-navy font-cairo">تثبيت تطبيق بطاقات مرمرة</h3>
-                        <p class="text-[11px] text-slate-500">أيقونة بطاقة ذكية على الشاشة الرئيسية</p>
+                        <p class="text-[11px] text-slate-500">تثبيت كتطبيق مستقل بأيقونة البطاقة</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeInstallPwaModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
@@ -1537,6 +1550,7 @@ function doGet(e) {
         }
         let studentDB = loadJSON('marmara_unified_db', []);
         let printQueue = loadJSON('marmara_unified_queue', []);
+        let deletedQueueUids = loadJSON('marmara_deleted_queue_uids', []);
         let localRequests = loadJSON('marmara_unified_requests', []);
         let dismissedRequestIds = loadJSON('marmara_dismissed_req_ids', []);
         let autoSyncIntervalId = null;
@@ -1870,7 +1884,6 @@ function doGet(e) {
             tryLoadLocalFile('images (1).jpg', 'male');
             tryLoadLocalFile('images.jpg', 'female');
 
-            // Auto-load pinned signature file if placed alongside index.html
             if (!localStorage.getItem('marmara_manager_signature_v1') && window.location.protocol !== 'file:') {
                 const sigImg = new Image();
                 sigImg.crossOrigin = 'anonymous';
@@ -2175,7 +2188,6 @@ function doGet(e) {
                             </div>
                         </div>
 
-                        <!-- Enlarged Rectangular Barcode Footer -->
                         <div class="relative z-10 bg-white px-8 py-2 flex items-center justify-between gap-5 h-[154px] shrink-0"
                              style="border-top: 2px solid #E2E8F0;">
                             <div class="text-right shrink-0">
@@ -2985,14 +2997,24 @@ function doGet(e) {
         }
 
         function deleteQueueItem(uid) {
+            if (uid && !deletedQueueUids.includes(uid)) {
+                deletedQueueUids.push(uid);
+                saveJSON('marmara_deleted_queue_uids', deletedQueueUids.slice(-600));
+            }
             printQueue = printQueue.filter(x => x.uid !== uid);
             saveQueue();
-            showToast('تم حذف البطاقة من الطابور', 'info');
+            showToast('تم حذف البطاقة من الطابور ومزامنة الحذف', 'info');
         }
 
         function requestClearQueue() {
             if (printQueue.length === 0) return;
-            openConfirmModal('مسح طابور الطباعة', `هل أنت متأكد من حذف جميع البطاقات (${printQueue.length} بطاقة)؟`, () => {
+            openConfirmModal('مسح طابور الطباعة', `هل أنت متأكد من حذف جميع البطاقات (${printQueue.length} بطاقة) من كافة أجهزتك؟`, () => {
+                printQueue.forEach(x => {
+                    if (x.uid && !deletedQueueUids.includes(x.uid)) {
+                        deletedQueueUids.push(x.uid);
+                    }
+                });
+                saveJSON('marmara_deleted_queue_uids', deletedQueueUids.slice(-600));
                 printQueue = [];
                 saveQueue();
                 showToast('تم تفريغ الطابور بنجاح', 'info');
@@ -4118,7 +4140,6 @@ function doGet(e) {
                 });
             });
 
-            // Merge manual overrides in attendanceStore[monthStr] if present
             const manualMonth = Array.isArray(attendanceStore[monthStr]) ? attendanceStore[monthStr] : [];
             manualMonth.forEach(m => {
                 const key = getStudentKeyForAttendance(m.id, m.name);
@@ -4452,7 +4473,6 @@ function doGet(e) {
                     tbody.appendChild(tr);
                 });
             } else {
-                // Monthly Summary Mode
                 document.getElementById('attPreviewHeaderTitle').textContent = `ملخص الغياب الشهري (${monthStr})`;
                 document.getElementById('attDocTitle').textContent = 'كشف الغياب الشهري التراكمي';
                 document.getElementById('attDocSubtitle').textContent = 'إجمالي أيام الغياب وتواريخها خلال الشهر';
@@ -4629,7 +4649,7 @@ function doGet(e) {
         }
 
         /* =====================================================================
-           13. TAB 4: LOST CARD PORTAL & INCOMING REQUESTS (WITH AUTO-DISMISS)
+           13. TAB 4: LOST CARD PORTAL & MULTI-DEVICE CLOUD SYNC
            ===================================================================== */
         function buildPortalLink() {
             const base = window.location.href.split('?')[0];
@@ -4808,19 +4828,29 @@ function doGet(e) {
         }
 
         function buildCompactWorkspacePayload() {
-            const compactQueue = printQueue.map(q => ({
-                uid: q.uid,
-                cardType: q.cardType,
-                id: q.id,
-                name: q.name,
-                grade: q.grade,
-                year: q.year,
-                gender: q.gender,
-                photo: (q.photo && q.photo.startsWith('data:image/jpeg') && q.photo.length < 36000) ? q.photo : '',
-                qrImg: (q.qrImg && q.qrImg.length < 36000) ? q.qrImg : '',
-                qrLink: q.qrLink || '',
-                selected: q.selected !== false
-            }));
+            const defaultMale = getDefaultPhotoByGender('male');
+            const defaultFemale = getDefaultPhotoByGender('female');
+
+            const compactQueue = printQueue.map(q => {
+                const isCustomPhoto = q.photo &&
+                    q.photo !== defaultMale &&
+                    q.photo !== defaultFemale &&
+                    q.photo.startsWith('data:image/jpeg') &&
+                    q.photo.length < 22000;
+                return {
+                    uid: q.uid,
+                    cardType: q.cardType,
+                    id: q.id,
+                    name: q.name,
+                    grade: q.grade,
+                    year: q.year,
+                    gender: q.gender,
+                    photo: isCustomPhoto ? q.photo : '',
+                    qrImg: (q.qrImg && q.qrImg.length < 24000) ? q.qrImg : '',
+                    qrLink: q.qrLink || '',
+                    selected: q.selected !== false
+                };
+            });
 
             const compactStudents = studentDB.slice(0, 600).map(s => ({
                 id: s.id,
@@ -4828,11 +4858,12 @@ function doGet(e) {
                 grade: s.grade || '',
                 gender: s.gender || 'male',
                 qrLink: s.qrLink || '',
-                qrImg: (s.qrImg && s.qrImg.length < 28000) ? s.qrImg : ''
+                qrImg: (s.qrImg && s.qrImg.length < 20000) ? s.qrImg : ''
             }));
 
             return {
                 printQueue: compactQueue,
+                deletedQueueUids: deletedQueueUids.slice(-600),
                 attendanceDailyStore,
                 attendanceStore,
                 dismissedRequestIds: dismissedRequestIds.slice(-500),
@@ -4855,6 +4886,64 @@ function doGet(e) {
             };
         }
 
+        function mergePrintQueues(localList, remoteList, deletedSet) {
+            const merged = [];
+            const seenUids = new Set();
+            const sigCounts = new Map();
+
+            const getSigKey = item => {
+                const base = `${item.cardType || 'student'}::${normalizeId(item.id)}::${String(item.name || '').trim()}`;
+                const n = (sigCounts.get(base) || 0) + 1;
+                sigCounts.set(base, n);
+                return `${base}#${n}`;
+            };
+            const seenSigs = new Set();
+
+            const localByUid = new Map((localList || []).map(x => [x.uid, x]));
+            (remoteList || []).forEach(rItem => {
+                if (!rItem || (rItem.uid && deletedSet.has(rItem.uid))) return;
+                if (rItem.uid && seenUids.has(rItem.uid)) return;
+                const lMatch = rItem.uid ? localByUid.get(rItem.uid) : null;
+                const normalizedItem = {
+                    ...rItem,
+                    photo: rItem.photo || (lMatch && lMatch.photo) || getDefaultPhotoByGender(rItem.gender || 'male'),
+                    qrImg: rItem.qrImg || (lMatch && lMatch.qrImg) || '',
+                    qrLink: rItem.qrLink || (lMatch && lMatch.qrLink) || ''
+                };
+                if (normalizedItem.uid) seenUids.add(normalizedItem.uid);
+                seenSigs.add(getSigKey(normalizedItem));
+                merged.push(normalizedItem);
+            });
+
+            (localList || []).forEach(lItem => {
+                if (!lItem || (lItem.uid && deletedSet.has(lItem.uid))) return;
+                if (lItem.uid && seenUids.has(lItem.uid)) return;
+                const sig = getSigKey(lItem);
+                if (seenSigs.has(sig)) return;
+                if (lItem.uid) seenUids.add(lItem.uid);
+                seenSigs.add(sig);
+                merged.push({
+                    ...lItem,
+                    photo: lItem.photo || getDefaultPhotoByGender(lItem.gender || 'male')
+                });
+            });
+
+            return merged;
+        }
+
+        function mergeAttendanceDailyStores(localDaily, remoteDaily) {
+            const combined = { ...(localDaily || {}) };
+            Object.keys(remoteDaily || {}).forEach(dateKey => {
+                const rList = Array.isArray(remoteDaily[dateKey]) ? remoteDaily[dateKey] : [];
+                const lList = Array.isArray(combined[dateKey]) ? combined[dateKey] : [];
+                const byStudent = new Map();
+                lList.forEach(item => byStudent.set(getStudentKeyForAttendance(item.id, item.name), item));
+                rList.forEach(item => byStudent.set(getStudentKeyForAttendance(item.id, item.name), item));
+                combined[dateKey] = Array.from(byStudent.values());
+            });
+            return combined;
+        }
+
         function scheduleCloudPush() {
             if (isApplyingRemoteSync || isPortalMode) return;
             const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
@@ -4863,12 +4952,12 @@ function doGet(e) {
             if (cloudPushTimer) clearTimeout(cloudPushTimer);
             cloudPushTimer = setTimeout(() => {
                 pushWorkspaceToCloud(true);
-            }, 1400);
+            }, 1000);
         }
 
         async function pushWorkspaceToCloud(silent = true) {
             const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
-            if (!targetUrl || isPortalMode) return;
+            if (!targetUrl || isPortalMode) return false;
             const rev = String(Date.now());
             setCloudSyncBadge('syncing', 'جاري الرفع...');
             try {
@@ -4882,20 +4971,43 @@ function doGet(e) {
                         workspace: buildCompactWorkspacePayload()
                     })
                 });
-                lastKnownCloudRevision = rev;
-                localStorage.setItem('marmara_cloud_rev', rev);
-                setCloudSyncBadge('ok', 'متزامن ✓');
-                if (!silent) showToast('تم رفع كافة البيانات (الطابور، الغياب، القاعدة) إلى السحابة ✓');
+
+                await new Promise(r => setTimeout(r, 1100));
+                const sep = targetUrl.includes('?') ? '&' : '?';
+                const verifyRes = await fetch(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
+                const verifyData = await verifyRes.json();
+
+                if (verifyData && String(verifyData.revision) === rev) {
+                    lastKnownCloudRevision = rev;
+                    localStorage.setItem('marmara_cloud_rev', rev);
+                    setCloudSyncBadge('ok', `متزامن (${printQueue.length}) ✓`);
+                    if (!silent) showToast(`تمت المزامنة بنجاح! (${printQueue.length} بطاقة محفوظة في السحابة) ✓`);
+                    return true;
+                } else {
+                    setCloudSyncBadge('error', 'حدّث نشر السكربت');
+                    if (!silent) {
+                        showToast('تنبيه: تأكد من نشر كود Apps Script الجديد عبر Deploy > Manage deployments > تعديل > New version > Deploy', 'error');
+                    }
+                    return false;
+                }
             } catch (e) {
                 setCloudSyncBadge('error', 'تعذر الرفع');
-                if (!silent) showToast('تعذر رفع البيانات إلى Google Sheets', 'error');
+                if (!silent) showToast('تعذر الاتصال بـ Google Sheets للمزامنة', 'error');
+                return false;
             }
         }
 
         function applyRemoteWorkspace(ws, rev, silent = true) {
             if (!ws || typeof ws !== 'object') return false;
             isApplyingRemoteSync = true;
+            let mergedQueueHadExtraLocalItems = false;
             try {
+                if (Array.isArray(ws.deletedQueueUids)) {
+                    const mergedDel = new Set([...deletedQueueUids, ...ws.deletedQueueUids]);
+                    deletedQueueUids = Array.from(mergedDel).slice(-600);
+                    saveJSON('marmara_deleted_queue_uids', deletedQueueUids);
+                }
+
                 if (Array.isArray(ws.dismissedRequestIds)) {
                     const mergedDismissed = new Set([...dismissedRequestIds, ...ws.dismissedRequestIds]);
                     dismissedRequestIds = Array.from(mergedDismissed).slice(-500);
@@ -4911,21 +5023,23 @@ function doGet(e) {
                 }
 
                 if (Array.isArray(ws.printQueue)) {
-                    printQueue = ws.printQueue.map(q => ({
-                        ...q,
-                        photo: q.photo || getDefaultPhotoByGender(q.gender || 'male')
-                    }));
+                    const delSet = new Set(deletedQueueUids);
+                    const merged = mergePrintQueues(printQueue, ws.printQueue, delSet);
+                    if (merged.length > ws.printQueue.length) {
+                        mergedQueueHadExtraLocalItems = true;
+                    }
+                    printQueue = merged;
                     saveJSON('marmara_unified_queue', printQueue);
                     renderQueueUI();
                 }
 
                 if (ws.attendanceDailyStore && typeof ws.attendanceDailyStore === 'object') {
-                    attendanceDailyStore = ws.attendanceDailyStore;
+                    attendanceDailyStore = mergeAttendanceDailyStores(attendanceDailyStore, ws.attendanceDailyStore);
                     saveJSON('marmara_daily_attendance_v1', attendanceDailyStore);
                 }
 
                 if (ws.attendanceStore && typeof ws.attendanceStore === 'object') {
-                    attendanceStore = ws.attendanceStore;
+                    attendanceStore = { ...attendanceStore, ...ws.attendanceStore };
                     saveJSON('marmara_monthly_attendance_v1', attendanceStore);
                 }
 
@@ -4951,11 +5065,15 @@ function doGet(e) {
                 refreshAllBrandUI();
                 renderRequestsTable();
                 renderAttendanceAll();
-                if (!silent) showToast('تم تحديث البيانات من السحابة بنجاح ✓', 'info');
-                return true;
+                if (!silent) showToast(`تم دمج ومزامنة البيانات (${printQueue.length} بطاقة في الطابور) ✓`, 'info');
             } finally {
                 isApplyingRemoteSync = false;
             }
+
+            if (mergedQueueHadExtraLocalItems) {
+                scheduleCloudPush();
+            }
+            return true;
         }
 
         async function pullRequestsFromGoogleSheets(silent = false) {
@@ -4966,17 +5084,19 @@ function doGet(e) {
             }
             if (!silent) {
                 setCloudSyncBadge('syncing', 'جاري المزامنة...');
-                showToast('جاري مزامنة الطلبات والبيانات من Google Sheets...', 'info');
+                showToast('جاري مزامنة الطلبات والطابور من Google Sheets...', 'info');
             }
             try {
                 const sep = targetUrl.includes('?') ? '&' : '?';
                 const res = await fetch(`${targetUrl}${sep}type=all&_t=${Date.now()}`, { cache: 'no-store' });
                 const data = await res.json();
                 if (data && data.status === 'ok') {
-                    if (data.workspace && data.revision && String(data.revision) !== String(lastKnownCloudRevision)) {
-                        applyRemoteWorkspace(data.workspace, data.revision, silent);
-                    } else if (!data.workspace && (printQueue.length > 0 || Object.keys(attendanceDailyStore).length > 0)) {
-                        await pushWorkspaceToCloud(true);
+                    if (data.workspace && typeof data.workspace === 'object') {
+                        if (String(data.revision || '') !== String(lastKnownCloudRevision) || !silent) {
+                            applyRemoteWorkspace(data.workspace, data.revision, silent);
+                        }
+                    } else if (printQueue.length > 0 || Object.keys(attendanceDailyStore).length > 0) {
+                        await pushWorkspaceToCloud(silent);
                     }
 
                     if (Array.isArray(data.students) && data.students.length > 0) {
@@ -5004,9 +5124,9 @@ function doGet(e) {
                         playNotificationChime();
                         showToast(`وصل ${added} طلب بدل فاقد جديد! راجع تبويب «بوابة بدل الفاقد»`, 'success');
                     } else if (!silent) {
-                        showToast('تمت المزامنة بنجاح — جميع أجهزتك محدّثة ✓', 'success');
+                        showToast(`تمت المزامنة — الطابور الآن (${printQueue.length} بطاقة) ✓`, 'success');
                     }
-                    setCloudSyncBadge('ok', 'متزامن ✓');
+                    setCloudSyncBadge('ok', `متزامن (${printQueue.length}) ✓`);
                 }
             } catch (e) {
                 setCloudSyncBadge('error', 'غير متصل');
@@ -5016,7 +5136,7 @@ function doGet(e) {
 
         async function manualFullCloudSync() {
             await pullRequestsFromGoogleSheets(false);
-            await pushWorkspaceToCloud(true);
+            await pushWorkspaceToCloud(false);
         }
 
         function startAutoRequestPolling() {
@@ -5275,7 +5395,7 @@ function doGet(e) {
         }
 
         /* =====================================================================
-           16. CUSTOM PWA ID-CARD ICON & INSTALL PROMPT
+           16. CUSTOM PWA ID-CARD ICON & INSTALL PROMPT (ANDROID WEBAPK READY)
            ===================================================================== */
         function createIdCardAppIconPng(size) {
             const c = document.createElement('canvas');
@@ -5355,7 +5475,7 @@ function doGet(e) {
             return c.toDataURL('image/png');
         }
 
-        function initPwaInstallFeatures() {
+        async function initPwaInstallFeatures() {
             try {
                 const icon192 = createIdCardAppIconPng(192);
                 const icon512 = createIdCardAppIconPng(512);
@@ -5377,6 +5497,26 @@ function doGet(e) {
                 const startUrl = isHttp ? window.location.href.split('?')[0] : './index.html';
                 const scopeUrl = isHttp ? new URL('./', window.location.href).href : './';
 
+                // Check if user uploaded app-icon.png beside index.html on GitHub Pages (enables full Android WebAPK!)
+                let hostedIconUrl = '';
+                if (isHttp) {
+                    try {
+                        const candidateUrl = new URL('./app-icon.png', window.location.href).href;
+                        const headRes = await fetch(candidateUrl, { method: 'HEAD', cache: 'no-store' });
+                        if (headRes.ok) hostedIconUrl = candidateUrl;
+                    } catch (e) {}
+                }
+
+                const iconsList = hostedIconUrl
+                    ? [
+                        { src: hostedIconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: hostedIconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }
+                      ]
+                    : [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+                      ];
+
                 const manifestObj = {
                     id: startUrl,
                     name: 'بطاقات مرمرة وسجل الغياب',
@@ -5390,10 +5530,7 @@ function doGet(e) {
                     theme_color: '#0A2342',
                     dir: 'rtl',
                     lang: 'ar',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
-                    ]
+                    icons: iconsList
                 };
 
                 const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
@@ -5447,11 +5584,11 @@ function doGet(e) {
                 `;
             } else {
                 body.innerHTML = `
-                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق على الأندرويد أو الحاسوب:</p>
+                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق في درج التطبيقات على الأندرويد (وليس مجرد اختصار):</p>
                     <ol class="list-decimal list-inside space-y-1.5">
-                        <li>افتح قائمة المتصفح (<strong>⋮</strong> أعلى اليسار في Chrome).</li>
-                        <li>اختر <strong>تثبيت التطبيق (Install app)</strong> أو <strong>الإضافة إلى الشاشة الرئيسية</strong>.</li>
-                        <li>إذا أردت ظهور الأيقونة في درج التطبيقات على أندرويد، نزّل <strong>app-icon.png</strong> بالزر أدناه وارفعه بجانب <code>index.html</code> في GitHub.</li>
+                        <li>اضغط زر <strong>تنزيل أيقونة البطاقة (app-icon.png)</strong> أدناه.</li>
+                        <li>ارفع ملف <code>app-icon.png</code> إلى GitHub بجانب <code>index.html</code> (فخادم أندرويد يشترط رابط صورة مباشر <code>https://</code> لتوليد حزمة التطبيق APK).</li>
+                        <li>افتح الموقع في Chrome واضغط <strong>تثبيت التطبيق</strong> وسينزل كتطبيق كامل في قائمة التطبيقات.</li>
                     </ol>
                 `;
             }
