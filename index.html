@@ -10,9 +10,9 @@
     <meta name="apple-mobile-web-app-title" content="بطاقات مرمرة">
     <title>بطاقات مرمرة وسجل الغياب - مؤسسة مرمرة التعليمية</title>
 
-    <link id="faviconLink" rel="icon" type="image/png" href="app-icon.png">
-    <link id="appleTouchIconLink" rel="apple-touch-icon" href="app-icon.png">
-    <link id="pwaManifestLink" rel="manifest" href="manifest.json">
+    <link id="faviconLink" rel="icon" type="image/png" href="./app-icon.png">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" href="./app-icon.png">
+    <link id="pwaManifestLink" rel="manifest" href="./manifest.json">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1614,6 +1614,30 @@ function doGet(e) {
         // PWA Install state
         let deferredInstallPrompt = null;
         let generatedCardIcon512 = '';
+
+        // CRITICAL: Capture beforeinstallprompt immediately at top-level (NEVER after DOMContentLoaded or await)
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installBtn = document.getElementById('btnInstallApp');
+            if (installBtn) {
+                installBtn.classList.remove('hidden');
+                installBtn.classList.add('ring-2', 'ring-white/70');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const installBtn = document.getElementById('btnInstallApp');
+            if (installBtn) installBtn.classList.add('hidden');
+            closeInstallPwaModal();
+            showToast('تم تثبيت تطبيق بطاقات مرمرة بأيقونة البطاقة بنجاح!');
+        });
+
+        // Register real Service Worker immediately on HTTPS
+        if ((window.location.protocol === 'https:' || window.location.protocol === 'http:') && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        }
 
         // Portal state
         let isPortalMode = false;
@@ -5502,10 +5526,11 @@ function doGet(e) {
 
         function buildStaticManifestJsonString() {
             const manifestObj = {
+                id: './',
                 name: 'بطاقات مرمرة وسجل الغياب',
                 short_name: 'بطاقات مرمرة',
                 description: 'النظام الموحّد لإصدار بطاقات الطلاب وأولياء الأمور وسجل الغياب - مؤسسة مرمرة التعليمية',
-                start_url: './index.html',
+                start_url: './',
                 scope: './',
                 display: 'standalone',
                 orientation: 'any',
@@ -5514,9 +5539,8 @@ function doGet(e) {
                 dir: 'rtl',
                 lang: 'ar',
                 icons: [
-                    { src: 'app-icon.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-                    { src: 'app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-                    { src: 'app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+                    { src: './app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: './app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
                 ]
             };
             return JSON.stringify(manifestObj, null, 2);
@@ -5524,7 +5548,7 @@ function doGet(e) {
 
         function buildStaticServiceWorkerString() {
             return `// Service Worker for Marmara ID Cards & Attendance PWA (Network-First)
-const CACHE_NAME = 'marmara-cards-pwa-v1';
+const CACHE_NAME = 'marmara-cards-pwa-v2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -5551,83 +5575,35 @@ self.addEventListener('fetch', event => {
 `;
         }
 
-        async function initPwaInstallFeatures() {
+        function initPwaInstallFeatures() {
             try {
-                const icon192 = createIdCardAppIconPng(192);
                 const icon512 = createIdCardAppIconPng(512);
                 generatedCardIcon512 = icon512;
-
                 const previewImg = document.getElementById('installModalIconPreview');
                 if (previewImg) previewImg.src = icon512;
-
-                const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
-                if (isHttp) {
-                    // Register real Service Worker (sw.js) if hosted on GitHub Pages
-                    if ('serviceWorker' in navigator) {
-                        navigator.serviceWorker.register('./sw.js').catch(() => {});
-                    }
-
-                    // Verify if static manifest.json exists on GitHub Pages; keep real HTTPS URL for Android WebAPK!
-                    let hasStaticManifest = false;
-                    try {
-                        const mRes = await fetch('./manifest.json', { method: 'HEAD', cache: 'no-store' });
-                        hasStaticManifest = mRes.ok;
-                    } catch (e) {}
-
-                    if (!hasStaticManifest) {
-                        const appleLink = document.getElementById('appleTouchIconLink');
-                        if (appleLink) appleLink.href = icon192;
-                        const favLink = document.getElementById('faviconLink');
-                        if (favLink) favLink.href = icon192;
-                        const fallbackManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(buildStaticManifestJsonString());
-                        const manifestLink = document.getElementById('pwaManifestLink');
-                        if (manifestLink) manifestLink.href = fallbackManifest;
-                    }
-                }
             } catch (e) {}
 
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
             const installBtn = document.getElementById('btnInstallApp');
             if (isStandalone && installBtn) {
                 installBtn.classList.add('hidden');
+            } else if (deferredInstallPrompt && installBtn) {
+                installBtn.classList.remove('hidden');
+                installBtn.classList.add('ring-2', 'ring-white/70');
             }
-
-            window.addEventListener('beforeinstallprompt', e => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-                if (installBtn) {
-                    installBtn.classList.remove('hidden');
-                    installBtn.classList.add('ring-2', 'ring-white/60');
-                }
-            });
-
-            window.addEventListener('appinstalled', () => {
-                deferredInstallPrompt = null;
-                if (installBtn) installBtn.classList.add('hidden');
-                closeInstallPwaModal();
-                showToast('تم تثبيت تطبيق بطاقات مرمرة بأيقونة البطاقة بنجاح!');
-            });
         }
 
-        async function handleInstallAppClick() {
-            const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
-            let hasRealManifestAndIcon = false;
-            if (isHttp) {
-                try {
-                    const [mRes, iRes] = await Promise.all([
-                        fetch('./manifest.json', { method: 'HEAD', cache: 'no-store' }),
-                        fetch('./app-icon.png', { method: 'HEAD', cache: 'no-store' })
-                    ]);
-                    hasRealManifestAndIcon = mRes.ok && iRes.ok;
-                } catch (e) {}
-            }
-
-            if (deferredInstallPrompt && hasRealManifestAndIcon) {
-                deferredInstallPrompt.prompt();
-                const choice = await deferredInstallPrompt.userChoice;
-                if (choice && choice.outcome === 'accepted') {
-                    deferredInstallPrompt = null;
-                }
+        function handleInstallAppClick() {
+            // Call prompt() SYNCHRONOUSLY inside user click (zero await before prompt!)
+            if (deferredInstallPrompt) {
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
+                promptEvent.prompt();
+                promptEvent.userChoice.then(choice => {
+                    if (choice && choice.outcome !== 'accepted') {
+                        showToast('تم إلغاء التثبيت — يمكنك إعادة المحاولة في أي وقت', 'info');
+                    }
+                }).catch(() => {});
                 return;
             }
 
@@ -5644,18 +5620,50 @@ self.addEventListener('fetch', event => {
                 `;
             } else {
                 body.innerHTML = `
-                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950 space-y-1.5">
-                        <p class="font-extrabold">لماذا ظهر كاختصار في الأندرويد سابقاً؟</p>
-                        <p>متصفح Chrome في الأندرويد يبني حزمة تطبيق حقيقية (WebAPK) فقط عندما يجد الملفات الثلاثة التالية مرفوعة كملفات حقيقية بجانب <code>index.html</code> في GitHub:</p>
+                    <div id="pwaLiveDiagBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-[11px]">
+                        <div class="font-extrabold text-marmara-navy">جاري فحص ملفات التثبيت على GitHub...</div>
                     </div>
-                    <ol class="list-decimal list-inside space-y-1.5 font-medium">
-                        <li>اضغط الأزرار الثلاثة بالأسفل لتنزيل: <strong>app-icon.png</strong> و <strong>manifest.json</strong> و <strong>sw.js</strong>.</li>
-                        <li>ارفع الملفات الثلاثة إلى مستودع GitHub في نفس مجلد <code>index.html</code> وانتظر دقيقة واحدة.</li>
-                        <li>افتح الموقع في Chrome واضغط <strong>تثبيت التطبيق</strong>؛ سيثبت كتطبيق كامل داخل قائمة التطبيقات!</li>
+                    <ol class="list-decimal list-inside space-y-1.5 font-medium pt-1">
+                        <li>إذا ظهر أي ملف باللون الأحمر أعلاه، نزّله من الأزرار بالأسفل وارفعه بجانب <code>index.html</code> في GitHub.</li>
+                        <li>إذا ظهرت الملفات الثلاثة خضراء ✓ ولم يفتح التثبيت تلقائياً: اضغط <strong>النقاط الثلاث ⋮ أعلى Chrome</strong> &larr; <strong>تثبيت التطبيق (Install app)</strong>.</li>
+                        <li>ملاحظة: إذا كنت قد ثبّت التطبيق أو اختصاره سابقاً على الهاتف، احذفه أولاً ثم حدّث الصفحة ليظهر زر التثبيت الجديد.</li>
                     </ol>
                 `;
+                runLivePwaDiagnostics();
             }
             document.getElementById('installPwaModal').classList.remove('hidden');
+        }
+
+        async function runLivePwaDiagnostics() {
+            const box = document.getElementById('pwaLiveDiagBox');
+            if (!box) return;
+            const checkUrl = async (url) => {
+                try {
+                    const r = await fetch(url + '?_t=' + Date.now(), { cache: 'no-store' });
+                    return r.ok;
+                } catch (e) {
+                    return false;
+                }
+            };
+            const [hasManifest, hasIcon, hasSw] = await Promise.all([
+                checkUrl('./manifest.json'),
+                checkUrl('./app-icon.png'),
+                checkUrl('./sw.js')
+            ]);
+            let swActive = false;
+            if ('serviceWorker' in navigator) {
+                try {
+                    const reg = await navigator.serviceWorker.getRegistration('./');
+                    swActive = Boolean(reg && (reg.active || reg.installing || reg.waiting));
+                } catch (e) {}
+            }
+            const row = (ok, label) => `<div class="flex items-center justify-between font-bold ${ok ? 'text-emerald-700' : 'text-red-600'}"><span>${label}</span><span>${ok ? 'موجود ✓' : 'غير موجود ✗'}</span></div>`;
+            box.innerHTML = `
+                <div class="font-extrabold text-marmara-navy mb-1">نتيجة الفحص الفعلي للموقع:</div>
+                ${row(hasManifest, 'ملف manifest.json')}
+                ${row(hasIcon, 'أيقونة app-icon.png (512×512)')}
+                ${row(hasSw && swActive, 'مشغّل التطبيق sw.js')}
+            `;
         }
 
         function closeInstallPwaModal() {
