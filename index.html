@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0A2342">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="بطاقات مرمرة">
     <title>بطاقات مرمرة وسجل الغياب - مؤسسة مرمرة التعليمية</title>
 
-    <link id="faviconLink" rel="icon" type="image/png" href="">
-    <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
-    <link id="pwaManifestLink" rel="manifest" href="">
+    <link id="faviconLink" rel="icon" type="image/png" href="app-icon.png">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" href="app-icon.png">
+    <link id="pwaManifestLink" rel="manifest" href="manifest.json">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1133,36 +1134,45 @@
                 </div>
             </div>
 
-            <!-- Google Sheets Cloud Sync -->
+            <!-- Google Sheets Cloud Sync + Live Diagnostic -->
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 border-r-4 border-r-marmara-teal space-y-4">
                 <div class="pb-3 border-b border-slate-100">
                     <h2 class="text-base font-black text-marmara-navy font-cairo flex items-center gap-2">
                         <i class="fa-solid fa-cloud text-marmara-teal"></i>
-                        <span>المزامنة السحابية الشاملة مع Google Sheets (مُفعّلة تلقائياً على كل أجهزتك)</span>
+                        <span>المزامنة السحابية الشاملة مع Google Sheets</span>
                     </h2>
-                    <p class="text-xs text-slate-500 mt-1">تم تثبيت رابط السحابة الخاص بك داخل النظام؛ أي بطاقة في الطابور أو غياب يومي/شهري أو طلب بدل فاقد سيتزامن تلقائياً بين الهاتف واللابتوب.</p>
+                    <p class="text-xs text-slate-500 mt-1">تُزامن طابور الطباعة وسجل الغياب وطلبات بدل الفاقد تلقائياً بين الهاتف واللابتوب.</p>
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-2">
                     <input type="url" id="setScriptUrl" dir="ltr" placeholder="https://script.google.com/macros/s/..../exec" class="flex-1 px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono">
                     <button type="button" onclick="saveAndTestScriptUrl()" class="py-2.5 px-5 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-extrabold text-xs shadow transition flex items-center justify-center gap-2 shrink-0">
-                        <i class="fa-solid fa-plug-circle-check text-marmara-lightTeal"></i> حفظ واختبار
+                        <i class="fa-solid fa-plug-circle-check text-marmara-lightTeal"></i> فحص الاتصال
                     </button>
                     <button type="button" onclick="manualFullCloudSync()" class="py-2.5 px-4 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold text-xs shadow transition flex items-center justify-center gap-2 shrink-0">
                         <i class="fa-solid fa-rotate"></i> مزامنة شاملة الآن
                     </button>
                 </div>
 
+                <!-- Live Sync Diagnostic Status Box -->
+                <div id="cloudDiagnosticBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-1">
+                    <div class="font-extrabold text-marmara-navy flex items-center gap-1.5">
+                        <i class="fa-solid fa-stethoscope text-marmara-teal"></i>
+                        <span>حالة الربط والمزامنة الحية:</span>
+                    </div>
+                    <p id="cloudDiagnosticMsg" class="text-slate-600 font-medium leading-relaxed">جاري التحقق من حالة السحابة...</p>
+                </div>
+
                 <details class="bg-slate-50 rounded-xl border border-slate-200 p-4">
                     <summary class="text-xs font-extrabold text-marmara-navy cursor-pointer flex items-center justify-between select-none">
-                        <span><i class="fa-solid fa-code text-marmara-teal ml-1.5"></i> كود Google Apps Script المحدّث للمزامنة الشاملة (Code.gs)</span>
+                        <span><i class="fa-solid fa-code text-marmara-teal ml-1.5"></i> كود Google Apps Script المحدّث (Code.gs)</span>
                         <i class="fa-solid fa-chevron-down text-slate-400"></i>
                     </summary>
                     <div class="mt-4 space-y-3 text-xs text-slate-700">
                         <ol class="list-decimal list-inside space-y-1 font-medium">
                             <li>افتح جدول البيانات في <strong>Google Sheets</strong> &larr; <strong>Extensions &gt; Apps Script</strong>.</li>
-                            <li>استبدل محتوى ملف <strong>Code.gs</strong> بالكود التالي بالكامل.</li>
-                            <li>اضغط <strong>Deploy &gt; Manage deployments &gt; تعديل (أيقونة القلم) &gt; New version &gt; Deploy</strong> (ليبقى الرابط نفسه).</li>
+                            <li>استبدل محتوى ملف <strong>Code.gs</strong> بالكود التالي بالكامل ثم اضغط حفظ (Ctrl+S).</li>
+                            <li><strong>مهم جداً:</strong> اضغط <strong>Deploy &gt; Manage deployments &gt; أيقونة القلم (Edit) &gt; اختر New version &gt; اضغط Deploy</strong> (لأن الحفظ وحده لا يحدّث الرابط!).</li>
                         </ol>
                         <div class="relative">
                             <button type="button" onclick="copyTextSafe(document.getElementById('gasCodePre').textContent)" class="absolute top-2.5 left-2.5 py-1.5 px-3 bg-marmara-teal hover:bg-teal-600 text-white rounded-lg text-[11px] font-bold shadow">
@@ -1177,7 +1187,7 @@
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
-  lock.tryLock(10000);
+  lock.tryLock(15000);
   try {
     var payload = JSON.parse(e.postData.contents);
     var action = payload.action || "submitRequest";
@@ -1199,7 +1209,7 @@ function doPost(e) {
         wSh.appendRow([nowIso, rev, idx + 1, chunks.length, ch]);
       });
       SpreadsheetApp.flush();
-      return ContentService.createTextOutput(JSON.stringify({ status: "ok", revision: rev })).setMimeType(ContentService.MimeType.JSON);
+      return ContentService.createTextOutput(JSON.stringify({ status: "ok", apiVersion: "v3", revision: rev })).setMimeType(ContentService.MimeType.JSON);
     }
 
     if (action === "syncStudents" &amp;&amp; Array.isArray(payload.students)) {
@@ -1215,13 +1225,13 @@ function doPost(e) {
         else sh.appendRow(rowVals);
       });
       SpreadsheetApp.flush();
-      return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+      return ContentService.createTextOutput(JSON.stringify({ status: "ok", apiVersion: "v3" })).setMimeType(ContentService.MimeType.JSON);
     }
 
     var rSh = getOrCreateSheet("Requests", ["Timestamp", "RequestID", "ID", "Name", "Grade", "Gender", "CardType", "Photo"]);
     rSh.appendRow([new Date(), payload.requestId || "", payload.id || "", payload.name || "", payload.grade || "", payload.gender || "male", payload.cardType || "student", payload.photo || ""]);
     SpreadsheetApp.flush();
-    return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ status: "ok", apiVersion: "v3" })).setMimeType(ContentService.MimeType.JSON);
   } finally {
     lock.releaseLock();
   }
@@ -1229,7 +1239,7 @@ function doPost(e) {
 
 function doGet(e) {
   var type = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.type) ? e.parameter.type : "all";
-  var out = { status: "ok", students: [], requests: [], workspace: null, revision: "" };
+  var out = { status: "ok", apiVersion: "v3", students: [], requests: [], workspace: null, revision: "" };
 
   if (type === "all" || type === "students") {
     var sh = getOrCreateSheet("StudentsDB", ["ID", "Name", "Grade", "Gender", "QRLink"]);
@@ -1407,7 +1417,7 @@ function doGet(e) {
         </div>
     </div>
 
-    <!-- ==================== PWA INSTALL GUIDE MODAL ==================== -->
+    <!-- ==================== PWA INSTALL GUIDE MODAL (ANDROID WEBAPK + IOS) ==================== -->
     <div id="installPwaModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1423,11 +1433,25 @@ function doGet(e) {
                 </button>
             </div>
             <div id="installModalBody" class="text-xs text-slate-700 space-y-2.5 leading-relaxed"></div>
-            <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
-                <button type="button" onclick="downloadAppIconPng()" class="py-2 px-3 bg-marmara-softTeal hover:bg-teal-100 text-marmara-teal border border-marmara-teal/30 rounded-xl font-extrabold text-[11px] flex items-center gap-1.5">
-                    <i class="fa-solid fa-download"></i> تنزيل أيقونة البطاقة (app-icon.png)
-                </button>
-                <button type="button" onclick="closeInstallPwaModal()" class="py-2 px-4 bg-marmara-navy text-white rounded-xl font-bold text-xs">إغلاق</button>
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+                <p class="text-[11px] font-extrabold text-marmara-navy">ملفات التثبيت الرسمية للرفع في مستودع GitHub (بجانب index.html):</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="downloadAppIconPng()" class="py-2 px-2 bg-marmara-softTeal hover:bg-teal-100 text-marmara-teal border border-marmara-teal/30 rounded-xl font-extrabold text-[11px] flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-id-card text-sm"></i>
+                        <span>app-icon.png</span>
+                    </button>
+                    <button type="button" onclick="downloadManifestJsonFile()" class="py-2 px-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl font-extrabold text-[11px] flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-file-code text-sm"></i>
+                        <span>manifest.json</span>
+                    </button>
+                    <button type="button" onclick="downloadServiceWorkerFile()" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-marmara-navy border border-slate-300 rounded-xl font-extrabold text-[11px] flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-gears text-sm"></i>
+                        <span>sw.js</span>
+                    </button>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button type="button" onclick="closeInstallPwaModal()" class="py-2 px-5 bg-marmara-navy text-white rounded-xl font-bold text-xs">إغلاق</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1545,7 +1569,7 @@ function doGet(e) {
         };
 
         let settings = loadJSON('marmara_unified_settings', DEFAULT_SETTINGS, true);
-        if (!settings.scriptUrl || !settings.scriptUrl.trim()) {
+        if (!settings.scriptUrl || !settings.scriptUrl.trim().startsWith('https://script.google.com/')) {
             settings.scriptUrl = DEFAULT_SCRIPT_URL;
         }
         let studentDB = loadJSON('marmara_unified_db', []);
@@ -1961,7 +1985,7 @@ function doGet(e) {
                     ctx.fillStyle = '#FFFFFF';
                     ctx.fillRect(0, 0, maxW, maxH);
                     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, maxW, maxH);
-                    callback(c.toDataURL('image/jpeg', 0.84));
+                    callback(c.toDataURL('image/jpeg', 0.80));
                 };
                 img.src = e.target.result;
             };
@@ -2732,7 +2756,7 @@ function doGet(e) {
         function handleIssuePhotoUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
-            compressPhoto(file, 300, 360, dataUrl => {
+            compressPhoto(file, 260, 312, dataUrl => {
                 issueCustomPhoto = dataUrl;
                 document.getElementById('btnResetIssuePhoto').classList.remove('hidden');
                 refreshIssuePreview();
@@ -4809,10 +4833,14 @@ function doGet(e) {
             });
         }
 
-        function setCloudSyncBadge(state, label) {
+        function setCloudSyncBadge(state, label, diagnosticText = '') {
             const btn = document.getElementById('btnCloudSyncStatus');
             const icon = document.getElementById('cloudSyncIcon');
             const text = document.getElementById('cloudSyncLabel');
+            const diagEl = document.getElementById('cloudDiagnosticMsg');
+            if (diagEl && diagnosticText) {
+                diagEl.textContent = diagnosticText;
+            }
             if (!btn || !icon || !text) return;
             text.textContent = label;
             if (state === 'syncing') {
@@ -4836,7 +4864,7 @@ function doGet(e) {
                     q.photo !== defaultMale &&
                     q.photo !== defaultFemale &&
                     q.photo.startsWith('data:image/jpeg') &&
-                    q.photo.length < 22000;
+                    q.photo.length < 18000;
                 return {
                     uid: q.uid,
                     cardType: q.cardType,
@@ -4846,19 +4874,19 @@ function doGet(e) {
                     year: q.year,
                     gender: q.gender,
                     photo: isCustomPhoto ? q.photo : '',
-                    qrImg: (q.qrImg && q.qrImg.length < 24000) ? q.qrImg : '',
+                    qrImg: (q.qrImg && q.qrImg.length < 18000) ? q.qrImg : '',
                     qrLink: q.qrLink || '',
                     selected: q.selected !== false
                 };
             });
 
-            const compactStudents = studentDB.slice(0, 600).map(s => ({
+            // Keep student metadata lightweight (<35KB total) so POST never times out on Google Sheets
+            const compactStudents = studentDB.slice(0, 700).map(s => ({
                 id: s.id,
                 name: s.name || '',
                 grade: s.grade || '',
                 gender: s.gender || 'male',
-                qrLink: s.qrLink || '',
-                qrImg: (s.qrImg && s.qrImg.length < 20000) ? s.qrImg : ''
+                qrLink: s.qrLink || ''
             }));
 
             return {
@@ -4952,7 +4980,7 @@ function doGet(e) {
             if (cloudPushTimer) clearTimeout(cloudPushTimer);
             cloudPushTimer = setTimeout(() => {
                 pushWorkspaceToCloud(true);
-            }, 1000);
+            }, 900);
         }
 
         async function pushWorkspaceToCloud(silent = true) {
@@ -4972,26 +5000,36 @@ function doGet(e) {
                     })
                 });
 
-                await new Promise(r => setTimeout(r, 1100));
+                // Poll up to 4 times (1.5s, 3s, 4.5s, 6s) so cold-start Google Sheets never falsely fails
                 const sep = targetUrl.includes('?') ? '&' : '?';
-                const verifyRes = await fetch(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
-                const verifyData = await verifyRes.json();
-
-                if (verifyData && String(verifyData.revision) === rev) {
-                    lastKnownCloudRevision = rev;
-                    localStorage.setItem('marmara_cloud_rev', rev);
-                    setCloudSyncBadge('ok', `متزامن (${printQueue.length}) ✓`);
-                    if (!silent) showToast(`تمت المزامنة بنجاح! (${printQueue.length} بطاقة محفوظة في السحابة) ✓`);
-                    return true;
-                } else {
-                    setCloudSyncBadge('error', 'حدّث نشر السكربت');
-                    if (!silent) {
-                        showToast('تنبيه: تأكد من نشر كود Apps Script الجديد عبر Deploy > Manage deployments > تعديل > New version > Deploy', 'error');
-                    }
-                    return false;
+                for (let attempt = 1; attempt <= 4; attempt++) {
+                    await new Promise(r => setTimeout(r, 1500));
+                    try {
+                        const verifyRes = await fetch(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
+                        const verifyData = await verifyRes.json();
+                        if (verifyData && String(verifyData.revision) === rev) {
+                            lastKnownCloudRevision = rev;
+                            localStorage.setItem('marmara_cloud_rev', rev);
+                            const nowTime = new Date().toLocaleTimeString('ar-EG');
+                            setCloudSyncBadge('ok', `متزامن (${printQueue.length}) ✓`, `متصل بنجاح ✓ • طابور الطباعة السحابي: ${printQueue.length} بطاقة • آخر تحديث: ${nowTime}`);
+                            if (!silent) showToast(`تمت المزامنة بنجاح! (${printQueue.length} بطاقة محفوظة في السحابة) ✓`);
+                            return true;
+                        }
+                        if (verifyData && typeof verifyData.workspace === 'undefined') {
+                            setCloudSyncBadge('error', 'حدّث نشر السكربت', 'خطأ: Google Apps Script يعمل بالكود القديم! افتح Apps Script واضغط Deploy > Manage deployments > تعديل (القلم) > New version > Deploy.');
+                            if (!silent) showToast('Google Apps Script يعمل بالكود القديم! يرجى اختيار New version ثم Deploy', 'error');
+                            return false;
+                        }
+                    } catch (innerErr) {}
                 }
+
+                setCloudSyncBadge('error', 'لم يكتمل الرفع', 'تعذر تأكيد الكتابة في ورقة AppSyncState. تأكد أن النشر في Apps Script مضبوط على Anyone وأنه تم اختيار New version.');
+                if (!silent) {
+                    showToast('لم يتم تأكيد الحفظ في السحابة — تأكد من نشر New version في Apps Script', 'error');
+                }
+                return false;
             } catch (e) {
-                setCloudSyncBadge('error', 'تعذر الرفع');
+                setCloudSyncBadge('error', 'تعذر الرفع', 'فشل الاتصال الشبكي مع Google Apps Script.');
                 if (!silent) showToast('تعذر الاتصال بـ Google Sheets للمزامنة', 'error');
                 return false;
             }
@@ -5091,6 +5129,12 @@ function doGet(e) {
                 const res = await fetch(`${targetUrl}${sep}type=all&_t=${Date.now()}`, { cache: 'no-store' });
                 const data = await res.json();
                 if (data && data.status === 'ok') {
+                    if (typeof data.workspace === 'undefined') {
+                        setCloudSyncBadge('error', 'حدّث نشر السكربت', 'تحذير: السكربت المنشور في Google Apps Script قديم ولا يدعم مزامنة الطابور. يرجى نسخ Code.gs الجديد وعمل Deploy > Manage deployments > تعديل > New version > Deploy.');
+                        if (!silent) showToast('السكربت المنشور في Google Apps Script قديم! يرجى تحديث النشر بـ New version', 'error');
+                        return;
+                    }
+
                     if (data.workspace && typeof data.workspace === 'object') {
                         if (String(data.revision || '') !== String(lastKnownCloudRevision) || !silent) {
                             applyRemoteWorkspace(data.workspace, data.revision, silent);
@@ -5118,6 +5162,7 @@ function doGet(e) {
                         });
                     }
 
+                    const nowTime = new Date().toLocaleTimeString('ar-EG');
                     if (added > 0) {
                         saveJSON('marmara_unified_requests', localRequests);
                         renderRequestsTable();
@@ -5126,10 +5171,10 @@ function doGet(e) {
                     } else if (!silent) {
                         showToast(`تمت المزامنة — الطابور الآن (${printQueue.length} بطاقة) ✓`, 'success');
                     }
-                    setCloudSyncBadge('ok', `متزامن (${printQueue.length}) ✓`);
+                    setCloudSyncBadge('ok', `متزامن (${printQueue.length}) ✓`, `متصل بنجاح ✓ • الطابور المتزامن: ${printQueue.length} بطاقة • آخر فحص: ${nowTime}`);
                 }
             } catch (e) {
-                setCloudSyncBadge('error', 'غير متصل');
+                setCloudSyncBadge('error', 'غير متصل', 'تعذر الوصول إلى رابط Google Apps Script. تأكد من الإنترنت وأن صلاحية النشر مضبوطة على Anyone.');
                 if (!silent) showToast('تعذر الاتصال بـ Google Sheets — تأكد من نشر التحديث الجديد في Apps Script', 'error');
             }
         }
@@ -5379,23 +5424,11 @@ function doGet(e) {
             saveJSON('marmara_unified_settings', settings);
             updatePortalLinkDisplay();
             startAutoRequestPolling();
-            showToast('جاري اختبار الاتصال مع Google Sheets...', 'info');
-            try {
-                const sep = url.includes('?') ? '&' : '?';
-                const res = await fetch(`${url}${sep}type=all&_t=${Date.now()}`);
-                const data = await res.json();
-                if (data && data.status === 'ok') {
-                    showToast(`تم الاتصال بنجاح! (${(data.students || []).length} طالب • ${(data.requests || []).length} طلب)`);
-                } else {
-                    showToast('تم الحفظ، استجابة الخادم غير متوقعة', 'info');
-                }
-            } catch (e) {
-                showToast('تم حفظ الرابط (تأكد من نشر التحديث الجديد في Apps Script بصلاحية Anyone)', 'info');
-            }
+            await pullRequestsFromGoogleSheets(false);
         }
 
         /* =====================================================================
-           16. CUSTOM PWA ID-CARD ICON & INSTALL PROMPT (ANDROID WEBAPK READY)
+           16. CUSTOM PWA ID-CARD ICON, MANIFEST & SERVICE WORKER (REAL ANDROID APK)
            ===================================================================== */
         function createIdCardAppIconPng(size) {
             const c = document.createElement('canvas');
@@ -5404,23 +5437,15 @@ function doGet(e) {
             const ctx = c.getContext('2d');
             const s = size / 512;
 
-            // Navy rounded square background
-            const r = 112 * s;
-            ctx.beginPath();
-            ctx.moveTo(r, 0);
-            ctx.arcTo(size, 0, size, size, r);
-            ctx.arcTo(size, size, 0, size, r);
-            ctx.arcTo(0, size, 0, 0, r);
-            ctx.arcTo(0, 0, size, 0, r);
-            ctx.closePath();
+            // Full-bleed Navy background (ideal for Android adaptive maskable icon)
             const bgGrad = ctx.createLinearGradient(0, 0, size, size);
             bgGrad.addColorStop(0, '#0A2342');
             bgGrad.addColorStop(1, '#06162B');
             ctx.fillStyle = bgGrad;
-            ctx.fill();
+            ctx.fillRect(0, 0, size, size);
 
             // White CR80 ID Card shape in center
-            const cx = 64 * s, cy = 128 * s, cw = 384 * s, ch = 256 * s, cr = 28 * s;
+            const cx = 76 * s, cy = 140 * s, cw = 360 * s, ch = 232 * s, cr = 26 * s;
             ctx.save();
             ctx.beginPath();
             ctx.moveTo(cx + cr, cy);
@@ -5435,44 +5460,95 @@ function doGet(e) {
 
             // Card Teal top header bar
             ctx.fillStyle = '#0D9488';
-            ctx.fillRect(cx, cy, cw, 56 * s);
+            ctx.fillRect(cx, cy, cw, 52 * s);
 
             // Gold accent stripe
             ctx.fillStyle = '#F59E0B';
-            ctx.fillRect(cx, cy + 56 * s, cw, 8 * s);
+            ctx.fillRect(cx, cy + 52 * s, cw, 7 * s);
 
             // Student avatar box (right side)
             ctx.fillStyle = '#E2E8F0';
-            ctx.fillRect(cx + 258 * s, cy + 84 * s, 96 * s, 112 * s);
+            ctx.fillRect(cx + 242 * s, cy + 78 * s, 90 * s, 102 * s);
             ctx.fillStyle = '#0A2342';
             ctx.beginPath();
-            ctx.arc(cx + 306 * s, cy + 122 * s, 20 * s, 0, Math.PI * 2);
+            ctx.arc(cx + 287 * s, cy + 112 * s, 18 * s, 0, Math.PI * 2);
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(cx + 306 * s, cy + 186 * s, 34 * s, Math.PI, 0);
+            ctx.arc(cx + 287 * s, cy + 172 * s, 31 * s, Math.PI, 0);
             ctx.fill();
 
             // Info lines (left side)
             ctx.fillStyle = '#0A2342';
-            ctx.fillRect(cx + 32 * s, cy + 92 * s, 195 * s, 20 * s);
+            ctx.fillRect(cx + 28 * s, cy + 84 * s, 182 * s, 18 * s);
             ctx.fillStyle = '#0D9488';
-            ctx.fillRect(cx + 82 * s, cy + 128 * s, 145 * s, 16 * s);
+            ctx.fillRect(cx + 76 * s, cy + 118 * s, 134 * s, 15 * s);
             ctx.fillStyle = '#94A3B8';
-            ctx.fillRect(cx + 112 * s, cy + 160 * s, 115 * s, 14 * s);
+            ctx.fillRect(cx + 104 * s, cy + 148 * s, 106 * s, 13 * s);
 
             // Bottom barcode bars
             ctx.fillStyle = '#0A2342';
             const barPattern = [4, 2, 6, 2, 3, 5, 2, 4, 6, 2, 3, 4, 2, 6, 3, 4, 2, 5, 3, 4];
-            let bx = cx + 42 * s;
+            let bx = cx + 38 * s;
             barPattern.forEach((bw, idx) => {
                 if (idx % 2 === 0) {
-                    ctx.fillRect(bx, cy + 212 * s, bw * 2.2 * s, 30 * s);
+                    ctx.fillRect(bx, cy + 194 * s, bw * 2.1 * s, 26 * s);
                 }
-                bx += bw * 2.6 * s;
+                bx += bw * 2.45 * s;
             });
 
             ctx.restore();
             return c.toDataURL('image/png');
+        }
+
+        function buildStaticManifestJsonString() {
+            const manifestObj = {
+                name: 'بطاقات مرمرة وسجل الغياب',
+                short_name: 'بطاقات مرمرة',
+                description: 'النظام الموحّد لإصدار بطاقات الطلاب وأولياء الأمور وسجل الغياب - مؤسسة مرمرة التعليمية',
+                start_url: './index.html',
+                scope: './',
+                display: 'standalone',
+                orientation: 'any',
+                background_color: '#0A2342',
+                theme_color: '#0A2342',
+                dir: 'rtl',
+                lang: 'ar',
+                icons: [
+                    { src: 'app-icon.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: 'app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: 'app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+                ]
+            };
+            return JSON.stringify(manifestObj, null, 2);
+        }
+
+        function buildStaticServiceWorkerString() {
+            return `// Service Worker for Marmara ID Cards & Attendance PWA (Network-First)
+const CACHE_NAME = 'marmara-cards-pwa-v1';
+
+self.addEventListener('install', event => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then(response => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
+`;
         }
 
         async function initPwaInstallFeatures() {
@@ -5481,61 +5557,33 @@ function doGet(e) {
                 const icon512 = createIdCardAppIconPng(512);
                 generatedCardIcon512 = icon512;
 
-                const appleLink = document.getElementById('appleTouchIconLink');
-                if (appleLink) appleLink.href = icon192;
-
-                const favLink = document.getElementById('faviconLink');
-                if (favLink) {
-                    favLink.type = 'image/png';
-                    favLink.href = icon192;
-                }
-
                 const previewImg = document.getElementById('installModalIconPreview');
                 if (previewImg) previewImg.src = icon512;
 
                 const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
-                const startUrl = isHttp ? window.location.href.split('?')[0] : './index.html';
-                const scopeUrl = isHttp ? new URL('./', window.location.href).href : './';
-
-                // Check if user uploaded app-icon.png beside index.html on GitHub Pages (enables full Android WebAPK!)
-                let hostedIconUrl = '';
                 if (isHttp) {
+                    // Register real Service Worker (sw.js) if hosted on GitHub Pages
+                    if ('serviceWorker' in navigator) {
+                        navigator.serviceWorker.register('./sw.js').catch(() => {});
+                    }
+
+                    // Verify if static manifest.json exists on GitHub Pages; keep real HTTPS URL for Android WebAPK!
+                    let hasStaticManifest = false;
                     try {
-                        const candidateUrl = new URL('./app-icon.png', window.location.href).href;
-                        const headRes = await fetch(candidateUrl, { method: 'HEAD', cache: 'no-store' });
-                        if (headRes.ok) hostedIconUrl = candidateUrl;
+                        const mRes = await fetch('./manifest.json', { method: 'HEAD', cache: 'no-store' });
+                        hasStaticManifest = mRes.ok;
                     } catch (e) {}
+
+                    if (!hasStaticManifest) {
+                        const appleLink = document.getElementById('appleTouchIconLink');
+                        if (appleLink) appleLink.href = icon192;
+                        const favLink = document.getElementById('faviconLink');
+                        if (favLink) favLink.href = icon192;
+                        const fallbackManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(buildStaticManifestJsonString());
+                        const manifestLink = document.getElementById('pwaManifestLink');
+                        if (manifestLink) manifestLink.href = fallbackManifest;
+                    }
                 }
-
-                const iconsList = hostedIconUrl
-                    ? [
-                        { src: hostedIconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                        { src: hostedIconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }
-                      ]
-                    : [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
-                      ];
-
-                const manifestObj = {
-                    id: startUrl,
-                    name: 'بطاقات مرمرة وسجل الغياب',
-                    short_name: 'بطاقات مرمرة',
-                    description: 'النظام الموحّد لإصدار بطاقات الطلاب وأولياء الأمور وسجل الغياب - مؤسسة مرمرة التعليمية',
-                    start_url: startUrl,
-                    scope: scopeUrl,
-                    display: 'standalone',
-                    orientation: 'any',
-                    background_color: '#0A2342',
-                    theme_color: '#0A2342',
-                    dir: 'rtl',
-                    lang: 'ar',
-                    icons: iconsList
-                };
-
-                const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-                const manifestLink = document.getElementById('pwaManifestLink');
-                if (manifestLink) manifestLink.href = manifestDataUrl;
             } catch (e) {}
 
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -5562,7 +5610,19 @@ function doGet(e) {
         }
 
         async function handleInstallAppClick() {
-            if (deferredInstallPrompt) {
+            const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+            let hasRealManifestAndIcon = false;
+            if (isHttp) {
+                try {
+                    const [mRes, iRes] = await Promise.all([
+                        fetch('./manifest.json', { method: 'HEAD', cache: 'no-store' }),
+                        fetch('./app-icon.png', { method: 'HEAD', cache: 'no-store' })
+                    ]);
+                    hasRealManifestAndIcon = mRes.ok && iRes.ok;
+                } catch (e) {}
+            }
+
+            if (deferredInstallPrompt && hasRealManifestAndIcon) {
                 deferredInstallPrompt.prompt();
                 const choice = await deferredInstallPrompt.userChoice;
                 if (choice && choice.outcome === 'accepted') {
@@ -5584,11 +5644,14 @@ function doGet(e) {
                 `;
             } else {
                 body.innerHTML = `
-                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق في درج التطبيقات على الأندرويد (وليس مجرد اختصار):</p>
-                    <ol class="list-decimal list-inside space-y-1.5">
-                        <li>اضغط زر <strong>تنزيل أيقونة البطاقة (app-icon.png)</strong> أدناه.</li>
-                        <li>ارفع ملف <code>app-icon.png</code> إلى GitHub بجانب <code>index.html</code> (فخادم أندرويد يشترط رابط صورة مباشر <code>https://</code> لتوليد حزمة التطبيق APK).</li>
-                        <li>افتح الموقع في Chrome واضغط <strong>تثبيت التطبيق</strong> وسينزل كتطبيق كامل في قائمة التطبيقات.</li>
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950 space-y-1.5">
+                        <p class="font-extrabold">لماذا ظهر كاختصار في الأندرويد سابقاً؟</p>
+                        <p>متصفح Chrome في الأندرويد يبني حزمة تطبيق حقيقية (WebAPK) فقط عندما يجد الملفات الثلاثة التالية مرفوعة كملفات حقيقية بجانب <code>index.html</code> في GitHub:</p>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1.5 font-medium">
+                        <li>اضغط الأزرار الثلاثة بالأسفل لتنزيل: <strong>app-icon.png</strong> و <strong>manifest.json</strong> و <strong>sw.js</strong>.</li>
+                        <li>ارفع الملفات الثلاثة إلى مستودع GitHub في نفس مجلد <code>index.html</code> وانتظر دقيقة واحدة.</li>
+                        <li>افتح الموقع في Chrome واضغط <strong>تثبيت التطبيق</strong>؛ سيثبت كتطبيق كامل داخل قائمة التطبيقات!</li>
                     </ol>
                 `;
             }
@@ -5605,7 +5668,29 @@ function doGet(e) {
             a.download = 'app-icon.png';
             a.href = url;
             a.click();
-            showToast('تم تنزيل أيقونة البطاقة (app-icon.png) — ارفعها بجانب index.html في GitHub');
+            showToast('تم تنزيل app-icon.png — ارفعه بجانب index.html في GitHub');
+        }
+
+        function downloadManifestJsonFile() {
+            const blob = new Blob([buildStaticManifestJsonString()], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.download = 'manifest.json';
+            a.href = url;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('تم تنزيل manifest.json — ارفعه بجانب index.html في GitHub');
+        }
+
+        function downloadServiceWorkerFile() {
+            const blob = new Blob([buildStaticServiceWorkerString()], { type: 'application/javascript;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.download = 'sw.js';
+            a.href = url;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('تم تنزيل sw.js — ارفعه بجانب index.html في GitHub');
         }
 
         /* =====================================================================
