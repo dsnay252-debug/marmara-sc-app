@@ -971,6 +971,9 @@
                         <p class="text-[11px] text-slate-500">عند قبول الطلب، يتم سحب رمز الـ QR المربع المقصوص تلقائياً من قاعدة الطلاب وإضافته لطابور الطباعة.</p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button type="button" id="btnQueueAllRequests" onclick="queueAllIncomingRequests()" class="hidden py-2 px-4 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-angles-left"></i> نقل الكل إلى الطابور
+                        </button>
                         <button type="button" onclick="pullRequestsFromGoogleSheets()" class="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center gap-1.5">
                             <i class="fa-solid fa-cloud-arrow-down"></i> مزامنة الطلبات من Google Sheets
                         </button>
@@ -5016,6 +5019,10 @@ function doGet(e) {
                 badge.textContent = localRequests.length;
                 badge.classList.toggle('hidden', localRequests.length === 0);
             }
+            const btnAll = document.getElementById('btnQueueAllRequests');
+            if (btnAll) {
+                btnAll.classList.toggle('hidden', localRequests.length === 0);
+            }
             const empty = document.getElementById('requestsEmptyState');
             const wrap = document.getElementById('requestsTableWrap');
             const tbody = document.getElementById('requestsTableBody');
@@ -5047,12 +5054,170 @@ function doGet(e) {
                             : '<span class="bg-slate-100 text-slate-400 px-2 py-0.5 rounded-full text-[10px] font-bold">غير محفوظ</span>'}
                     </td>
                     <td class="p-3 text-center flex items-center justify-center gap-1.5">
-                        <button type="button" onclick="queueIncomingRequest('${req.requestId}')" class="py-1.5 px-3 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-lg text-[11px] font-bold">إضافة للطابور</button>
+                        <button type="button" onclick="queueIncomingRequest('${req.requestId}')" class="py-1.5 px-3 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-lg text-[11px] font-bold">نقل إلى الطابور</button>
                         <button type="button" onclick="deleteIncomingRequest('${req.requestId}')" class="py-1.5 px-2.5 bg-red-50 hover:bg-red-600 hover:text-white text-red-600 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-trash-can"></i></button>
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
+        }
+
+        function pushRequestToQueueInternal(req, idxOffset = 0) {
+            const dbMatch = findStudentRecordById(req.id);
+            const g = normalizeGender(req.gender || (dbMatch && dbMatch.gender), 'male');
+            const types = req.cardType === 'both' ? ['student', 'parent'] : [req.cardType || 'student'];
+
+            types.forEach((ct, i) => {
+                printQueue.push({
+                    uid: 'reqq_' + Date.now() + '_' + idxOffset + '_' + i,
+                    cardType: ct,
+                    id: toLatinDigits(req.id),
+                    name: req.name || (dbMatch && dbMatch.name) || 'بدون اسم',
+                    grade: req.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade,
+                    year: settings.academicYear,
+                    gender: g,
+                    photo: req.photo || getDefaultPhotoByGender(g),
+                    qrImg: ct === 'parent' ? ((dbMatch && dbMatch.qrImg) || '') : '',
+                    qrLink: ct === 'parent' ? ((dbMatch && dbMatch.qrLink) || '') : '',
+                    selected: true
+                });
+            });
+
+            if (req.requestId && !dismissedRequestIds.includes(req.requestId)) {
+                dismissedRequestIds.push(req.requestId);
+            }
+        }
+
+        function queueIncomingRequest(reqId) {
+            const req = localRequests.find(r => r.requestId === reqId);
+            if (!req) return;
+
+            pushRequestToQueueInternal(req, 0);
+            saveQueue();
+
+            // Remove transferred request from Lost Card list immediately
+            saveJSON('marmara_dismissed_req_ids', dismissedRequestIds.slice(-500));
+            localRequests = localRequests.filter(r => r.requestId !== reqId);
+            saveJSON('marmara_unified_requests', localRequests);
+            renderRequestsTable();
+
+            showToast(`تم نقل (${req.name}) إلى طابور الطباعة وإخفاؤه من بدل الفاقد ✓`);
+        }
+
+        function queueAllIncomingRequests() {
+            if (localRequests.length === 0) return;
+            const count = localRequests.length;
+            localRequests.forEach((req, idx) => pushRequestToQueueInternal(req, idx));
+            saveQueue();
+
+            saveJSON('marmara_dismissed_req_ids', dismissedRequestIds.slice(-500));
+            localRequests = [];
+            saveJSON('marmara_unified_requests', localRequests);
+            renderRequestsTable();
+
+            showToast(`تم نقل جميع الطلبات (${count}) إلى طابور الطباعة ✓`);
+        }
+        async function initPwaInstallFeatures() {
+            try {
+                const icon192 = createIdCardAppIconPng(192);
+                const icon512 = createIdCardAppIconPng(512);
+                generatedCardIcon512 = icon512;
+
+                const appleLink = document.getElementById('appleTouchIconLink');
+                if (appleLink) appleLink.href = icon192;
+
+                const favLink = document.getElementById('faviconLink');
+                if (favLink) {
+                    favLink.type = 'image/png';
+                    favLink.href = icon192;
+                }
+
+                const previewImg = document.getElementById('installModalIconPreview');
+                if (previewImg) previewImg.src = icon512;
+
+                const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+                const startUrl = isHttp ? window.location.href.split('?')[0] : './index.html';
+                const scopeUrl = isHttp ? new URL('./', window.location.href).href : './';
+
+                // Check if a real HTTP/HTTPS PNG icon exists next to index.html so Android WebAPK server can fetch it
+                let hostedIconUrl = '';
+                if (isHttp) {
+                    for (const candidate of ['app-icon.png', 'logo.png']) {
+                        try {
+                            const res = await fetch(candidate, { method: 'HEAD' });
+                            if (res.ok) {
+                                hostedIconUrl = new URL(candidate, window.location.href).href;
+                                break;
+                            }
+                        } catch (e) {}
+                    }
+                }
+
+                const manifestIcons = hostedIconUrl
+                    ? [
+                        { src: hostedIconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: hostedIconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                    : [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+                    ];
+
+                const manifestObj = {
+                    id: startUrl,
+                    name: 'بطاقات مرمرة وسجل الغياب',
+                    short_name: 'بطاقات مرمرة',
+                    description: 'النظام الموحّد لإصدار بطاقات الطلاب وأولياء الأمور وسجل الغياب الشهري - مؤسسة مرمرة التعليمية',
+                    start_url: startUrl,
+                    scope: scopeUrl,
+                    display: 'standalone',
+                    orientation: 'any',
+                    background_color: '#0A2342',
+                    theme_color: '#0A2342',
+                    dir: 'rtl',
+                    lang: 'ar',
+                    icons: manifestIcons
+                };
+
+                // Use data:application/manifest+json instead of blob: so Android Chrome WebAPK builder can read it
+                const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+                const manifestLink = document.getElementById('pwaManifestLink');
+                if (manifestLink) manifestLink.href = manifestDataUrl;
+            } catch (e) {
+                console.warn('PWA icon/manifest init warning:', e);
+            }
+
+            // Hide install button if already running as installed standalone app
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const installBtn = document.getElementById('btnInstallApp');
+            if (isStandalone && installBtn) {
+                installBtn.classList.add('hidden');
+            }
+
+            window.addEventListener('beforeinstallprompt', e => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                if (installBtn) {
+                    installBtn.classList.remove('hidden');
+                    installBtn.classList.add('ring-2', 'ring-white/60');
+                }
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                if (installBtn) installBtn.classList.add('hidden');
+                closeInstallPwaModal();
+                showToast('تم تثبيت تطبيق بطاقات مرمرة! ستجد أيقونته في درج التطبيقات وعلى الشاشة الرئيسية.');
+            });
+        }
+
+        function downloadAppIconPng() {
+            const url = generatedCardIcon512 || createIdCardAppIconPng(512);
+            const a = document.createElement('a');
+            a.download = 'app-icon.png';
+            a.href = url;
+            a.click();
+            showToast('تم تنزيل أيقونة البطاقة (app-icon.png) — ارفعها بجانب index.html في GitHub');
         }
 
         function queueIncomingRequest(reqId) {
@@ -5702,12 +5867,17 @@ function doGet(e) {
                 `;
             } else if (isAndroid) {
                 body.innerHTML = `
-                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق على هاتف أندرويد (Chrome):</p>
+                    <p class="font-bold text-marmara-navy">تثبيت التطبيق على أندرويد / سامسونج (Chrome):</p>
                     <ol class="list-decimal list-inside space-y-2 font-medium bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-                        <li>اضغط على القائمة <strong>(⋮)</strong> أعلى يسار المتصفح.</li>
-                        <li>اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«الإضافة إلى الشاشة الرئيسية»</strong>.</li>
-                        <li>اضغط <strong>«تثبيت»</strong> لتظهر أيقونة البطاقة مثل أي تطبيق عادي.</li>
+                        <li>اضغط على القائمة <strong>(⋮)</strong> أعلى يسار المتصفح ثم اختر <strong>«تثبيت التطبيق»</strong>.</li>
+                        <li>بعد الضغط على <strong>«تثبيت»</strong>، انتظر 5 ثوانٍ وسيظهر التطبيق بأيقونة البطاقة في <strong>درج التطبيقات (قائمة كل التطبيقات)</strong> وفي آخر صفحة على الشاشة الرئيسية باسم <strong>«بطاقات مرمرة»</strong>.</li>
                     </ol>
+                    <div class="bg-marmara-softTeal border border-marmara-teal/30 rounded-2xl p-3 space-y-2">
+                        <p class="text-[11px] font-bold text-marmara-navy">لضمان تثبيته كتطبيق أندرويد كامل (WebAPK) من GitHub Pages:</p>
+                        <button type="button" onclick="downloadAppIconPng()" class="w-full py-2 px-3 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl text-[11px] font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> تنزيل أيقونة البطاقة (app-icon.png) لرفعها بجانب index.html
+                        </button>
+                    </div>
                 `;
             } else {
                 body.innerHTML = `
