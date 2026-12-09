@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>النظام الموحد لبطاقات الطلاب وأولياء الأمور وسجل الغياب الشهري - مؤسسة مرمرة</title>
 
+    <!-- PWA Meta Tags & Dynamic ID-Card App Icon -->
+    <meta name="theme-color" content="#0A2342">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="بطاقات مرمرة">
+    <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230A2342'/%3E%3Crect x='16' y='30' width='96' height='68' rx='10' fill='%23FFFFFF'/%3E%3Cpath d='M16 40 a10 10 0 0 1 10-10 h76 a10 10 0 0 1 10 10 v8 H16 Z' fill='%230D9488'/%3E%3Crect x='24' y='56' width='22' height='26' rx='5' fill='%23E2E8F0' stroke='%230D9488' stroke-width='2'/%3E%3Ccircle cx='35' cy='65' r='5' fill='%230A2342'/%3E%3Cpath d='M28 79 c0-5 14-5 14 0' fill='%230A2342'/%3E%3Crect x='54' y='56' width='48' height='6' rx='3' fill='%230A2342'/%3E%3Crect x='66' y='67' width='36' height='5' rx='2.5' fill='%230D9488'/%3E%3Crect x='54' y='78' width='48' height='10' rx='2' fill='%230A2342' opacity='0.85'/%3E%3C/svg%3E">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="pwaManifestLink" rel="manifest" href="">
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -288,7 +298,7 @@
                 </button>
                 <button onclick="switchTab('attendance')" id="navBtn-attendance" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10">
                     <i class="fa-solid fa-calendar-check"></i>
-                    <span>سجل الغياب الشهري</span>
+                    <span>سجل الغياب</span>
                 </button>
                 <button onclick="switchTab('requests')" id="navBtn-requests" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10">
                     <i class="fa-solid fa-paper-plane"></i>
@@ -300,6 +310,12 @@
                     <span>الإعدادات والربط</span>
                 </button>
             </nav>
+
+            <!-- Install App (PWA) Button -->
+            <button type="button" id="btnInstallApp" onclick="handleInstallAppClick()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-l from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-marmara-darkNavy shadow-md transition flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-mobile-screen-button text-sm"></i>
+                <span>تثبيت التطبيق</span>
+            </button>
         </div>
     </header>
 
@@ -728,7 +744,7 @@
         </section>
 
         <!-- ======================================================= -->
-        <!-- TAB 3: MONTHLY ATTENDANCE REGISTER (سجل الغياب الشهري)   -->
+        <!-- TAB 3: DAILY (DEFAULT) & MONTHLY ATTENDANCE REGISTER    -->
         <!-- ======================================================= -->
         <section id="tab-attendance" class="tab-panel hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -736,17 +752,50 @@
                 <!-- Right/Side Control Panel (5 cols) -->
                 <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h2 class="text-base font-black text-marmara-navy font-cairo flex items-center gap-2">
-                            <i class="fa-solid fa-calendar-days text-marmara-teal"></i>
-                            <span>إدارة الغياب الشهري</span>
+                        <h2 id="attPanelTitle" class="text-base font-black text-marmara-navy font-cairo flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-day text-marmara-teal"></i>
+                            <span>سجل الغياب اليومي</span>
                         </h2>
                         <span id="attDbBadge" class="text-[10px] font-extrabold bg-marmara-softTeal text-marmara-teal px-2.5 py-0.5 rounded-full border border-marmara-teal/20">0 طالب بالقاعدة</span>
                     </div>
 
-                    <!-- Month Picker -->
-                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-                        <label for="attendanceMonthPicker" class="text-xs font-extrabold text-marmara-navy">شهر الكشف:</label>
-                        <input type="month" id="attendanceMonthPicker" onchange="onAttendanceMonthChange()" dir="ltr" class="px-3 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg text-marmara-navy">
+                    <!-- Mode Switcher: Daily (Default/Pinned) vs Monthly -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                        <button type="button" id="attModeBtn-daily" onclick="setAttendanceViewMode('daily')" class="py-2 px-3 rounded-xl text-xs font-extrabold bg-marmara-navy text-white shadow transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-calendar-day text-marmara-lightTeal"></i>
+                            <span>الغياب اليومي</span>
+                        </button>
+                        <button type="button" id="attModeBtn-monthly" onclick="setAttendanceViewMode('monthly')" class="py-2 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:text-marmara-navy transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <span>الغياب الشهري</span>
+                        </button>
+                    </div>
+
+                    <!-- Daily Date Picker (Visible by default) -->
+                    <div id="attDailyDateBox" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="attendanceDatePicker" class="text-xs font-extrabold text-marmara-navy">تاريخ اليوم:</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="date" id="attendanceDatePicker" onchange="onAttendanceDateChange()" dir="ltr" class="px-2.5 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg text-marmara-navy">
+                                <button type="button" onclick="setAttendanceDateToToday()" class="px-2.5 py-1.5 bg-marmara-softTeal hover:bg-teal-100 text-marmara-teal border border-marmara-teal/30 rounded-lg text-[11px] font-extrabold transition">اليوم</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold">
+                            <span id="attMonthArchiveSummary">أيام محفوظة بهذا الشهر: 0</span>
+                            <button type="button" onclick="setAttendanceViewMode('monthly')" class="text-marmara-teal hover:underline font-extrabold">عرض الكشف الشهري &larr;</button>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Picker (Visible when switched to Monthly) -->
+                    <div id="attMonthlyPickerBox" class="hidden bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="attendanceMonthPicker" class="text-xs font-extrabold text-marmara-navy">شهر الكشف:</label>
+                            <input type="month" id="attendanceMonthPicker" onchange="onAttendanceMonthChange()" dir="ltr" class="px-3 py-1.5 text-xs font-mono font-bold bg-white border border-slate-300 rounded-lg text-marmara-navy">
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold">
+                            <span id="attMonthlyDaysCountHint">تم تجميع الغياب تلقائياً من السجلات اليومية</span>
+                            <button type="button" onclick="setAttendanceViewMode('daily')" class="text-marmara-teal hover:underline font-extrabold">العودة لليومي &larr;</button>
+                        </div>
                     </div>
 
                     <!-- Quick Search Student from DB -->
@@ -770,21 +819,22 @@
 
                     <!-- Smart Raw Text Paste -->
                     <div class="space-y-2 pt-1 border-t border-slate-100">
-                        <label class="block text-xs font-bold text-slate-700">لصق نص الغياب اليومي (يفرز الشعب ويزيد الأيام تلقائياً عند التكرار):</label>
+                        <label id="attPasteLabel" class="block text-xs font-bold text-slate-700">لصق نص الغياب اليومي (يفرز الشعب ويحسب مجموع الشهر تلقائياً):</label>
                         <textarea id="attendanceRawInput" rows="5" placeholder="مثال:&#10;ذكور علمي ثانية 20&#10;1077 - محمد احمد الرحمو&#10;1079 - محمد صادق..."
                                   class="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none leading-relaxed font-medium"></textarea>
                         <button type="button" onclick="processAttendanceText()" class="w-full py-2.5 px-4 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold text-xs shadow transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> فرز النص وترحيل الغياب للشهر
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span id="attProcessBtnText">فرز النص وتسجيل غياب اليوم</span>
                         </button>
                     </div>
 
                     <!-- Editable Records List -->
                     <div class="border border-slate-200 rounded-2xl overflow-hidden">
                         <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                            <span id="attListCountBadge" class="text-xs font-extrabold text-marmara-navy">سجلات الشهر: 0 طالب</span>
+                            <span id="attListCountBadge" class="text-xs font-extrabold text-marmara-navy">غياب اليوم: 0 طالب</span>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" onclick="addManualAttendanceRow()" class="py-1 px-2.5 bg-marmara-navy text-white rounded-lg text-[10px] font-bold hover:bg-marmara-darkNavy transition">+ سطر جديد</button>
-                                <button type="button" onclick="clearAttendanceMonthData()" class="py-1 px-2 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold hover:bg-red-100 transition" title="مسح غياب الشهر"><i class="fa-solid fa-trash-can"></i></button>
+                                <button type="button" onclick="clearAttendanceCurrentViewData()" class="py-1 px-2 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold hover:bg-red-100 transition" title="مسح السجلات"><i class="fa-solid fa-trash-can"></i></button>
                             </div>
                         </div>
                         <div id="attEditableList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto bg-white"></div>
@@ -795,9 +845,9 @@
                 <div class="lg:col-span-7 space-y-4">
                     <!-- Action Toolbar -->
                     <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-xs font-black text-marmara-navy flex items-center gap-1.5">
+                        <span id="attPreviewBarTitle" class="text-xs font-black text-marmara-navy flex items-center gap-1.5">
                             <i class="fa-solid fa-file-lines text-marmara-teal"></i>
-                            <span>معاينة الكشف الرسمي (مُلاءَم تلقائياً للهاتف)</span>
+                            <span>معاينة كشف الغياب اليومي (مُلاءَم تلقائياً للهاتف)</span>
                         </span>
 
                         <div class="flex flex-wrap items-center gap-2">
@@ -831,8 +881,8 @@
                                         </div>
                                     </div>
                                     <div class="text-center">
-                                        <h2 class="text-2xl font-black font-cairo text-marmara-navy">كشف الغياب الشهري</h2>
-                                        <p id="attSheetMonthLabel" class="text-xs font-extrabold text-marmara-teal mt-1 bg-marmara-softTeal px-3 py-0.5 rounded-full border border-marmara-teal/30 inline-block">شهر: ...</p>
+                                        <h2 id="attSheetMainTitle" class="text-2xl font-black font-cairo text-marmara-navy">كشف الغياب اليومي</h2>
+                                        <p id="attSheetMonthLabel" class="text-xs font-extrabold text-marmara-teal mt-1 bg-marmara-softTeal px-3 py-0.5 rounded-full border border-marmara-teal/30 inline-block">...</p>
                                     </div>
                                     <div class="text-left text-xs space-y-1 font-bold text-slate-700">
                                         <p>اليوم: <span id="attSheetDayName" class="font-normal"></span></p>
@@ -847,7 +897,7 @@
                                             <th class="border-2 border-slate-800 px-3 py-2.5 w-12 text-center font-black text-marmara-navy">م</th>
                                             <th class="border-2 border-slate-800 px-3 py-2.5 w-28 text-center font-black text-marmara-navy">رقم الطالب</th>
                                             <th class="border-2 border-slate-800 px-3 py-2.5 font-black text-marmara-navy">اسم الطالب / الطالبة</th>
-                                            <th class="border-2 border-slate-800 px-3 py-2.5 w-32 text-center font-black text-marmara-navy">أيام الغياب بالشهر</th>
+                                            <th id="attSheetCountColHeader" class="border-2 border-slate-800 px-3 py-2.5 w-36 text-center font-black text-marmara-navy">مجموع غيابه بالشهر</th>
                                         </tr>
                                     </thead>
                                     <tbody id="attSheetTableBody"></tbody>
@@ -1179,81 +1229,89 @@ function doGet(e) {
     </main>
 
     <!-- ==================== STANDALONE SELF-SERVICE PORTAL (?mode=portal) ==================== -->
-    <main id="portalMainView" class="no-print hidden flex-1 max-w-4xl w-full mx-auto p-4 md:p-6">
-        <div id="portalFormCard" class="bg-white rounded-3xl p-6 shadow-md border border-slate-200 space-y-6">
+    <main id="portalMainView" class="no-print hidden flex-1 max-w-xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
+        <!-- Lost Card Request Form (Card Preview Completely Removed) -->
+        <div id="portalFormCard" class="bg-white rounded-3xl p-6 sm:p-7 shadow-md border border-slate-200 space-y-5">
             <div class="text-center border-b border-slate-100 pb-5">
                 <div id="portalCenterLogo" class="w-16 h-16 mx-auto bg-marmara-softTeal rounded-2xl p-2 border border-marmara-teal/20 flex items-center justify-center mb-3"></div>
                 <h2 class="text-xl font-black text-marmara-navy font-cairo">بوابة طلب بطاقة بدل فاقد</h2>
                 <p class="text-xs text-slate-500 mt-1">مؤسسة مرمرة التعليمية — أدخل بياناتك بدقة ليتم تجهيز بطاقتك وطباعتها</p>
             </div>
 
-            <form onsubmit="submitPortalRequest(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نوع البطاقة المفقودة:</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button" id="pTypeBtn-student" onclick="setPortalCardType('student')" class="py-2.5 px-2 rounded-xl border-2 border-marmara-teal bg-marmara-softTeal text-marmara-navy font-extrabold text-xs">بطاقة طالب</button>
-                            <button type="button" id="pTypeBtn-parent" onclick="setPortalCardType('parent')" class="py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs">بطاقة ولي أمر</button>
-                            <button type="button" id="pTypeBtn-both" onclick="setPortalCardType('both')" class="py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs">الاثنتين معاً</button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطالب الثلاثي <span class="text-red-500">*</span></label>
-                        <input type="text" id="portalNameInput" required placeholder="مثال: أحمد محمد العلي" oninput="updatePortalPreview()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold">
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">رقم الطالب (الكود) <span class="text-red-500">*</span></label>
-                            <input type="text" id="portalIdInput" required placeholder="مثال: 1004" dir="ltr" oninput="updatePortalPreview()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-mono font-black">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">الصف الدراسي <span class="text-red-500">*</span></label>
-                            <input type="text" id="portalGradeInput" required placeholder="مثال: العاشر الثانوي" oninput="updatePortalPreview()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl font-bold">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الجنس</label>
-                        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                            <button type="button" id="pGenderMale" onclick="setPortalGender('male')" class="py-2 rounded-lg text-xs font-extrabold bg-marmara-navy text-white">ذكر</button>
-                            <button type="button" id="pGenderFemale" onclick="setPortalGender('female')" class="py-2 rounded-lg text-xs font-extrabold text-slate-600">أنثى</button>
-                        </div>
-                    </div>
-
-                    <div id="portalPhotoSection">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الصورة الشخصية (اختياري)</label>
-                        <input type="file" id="portalPhotoInput" accept="image/*" class="hidden" onchange="handlePortalPhotoUpload(event)">
-                        <div class="flex items-center gap-3">
-                            <button type="button" onclick="document.getElementById('portalPhotoInput').click()" class="flex-1 py-2.5 px-3 bg-marmara-softTeal text-marmara-teal border border-dashed border-marmara-teal rounded-xl text-xs font-bold">
-                                <i class="fa-solid fa-camera ml-1"></i> اختيار صورة
-                            </button>
-                            <img id="portalPhotoPreviewImg" src="" alt="صورة" class="w-12 h-14 rounded-lg object-cover border border-marmara-teal bg-slate-100">
-                        </div>
-                    </div>
-
-                    <button type="submit" id="portalSubmitBtn" class="w-full py-3.5 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-black text-sm shadow-md transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-paper-plane text-marmara-lightTeal"></i> إرسال الطلب للإدارة
-                    </button>
-                </div>
-
-                <div class="lg:col-span-6 bg-slate-100 rounded-2xl p-5 border border-slate-200 flex flex-col items-center justify-center gap-3">
-                    <span class="text-xs font-bold text-slate-500">معاينة بطاقتك قبل الإرسال</span>
-                    <div class="preview-stage-box">
-                        <div id="portalCardPreviewMount"></div>
+            <form id="portalRequestForm" onsubmit="submitPortalRequest(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">نوع البطاقة المفقودة:</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="pTypeBtn-student" onclick="setPortalCardType('student')" class="py-2.5 px-2 rounded-xl border-2 border-marmara-teal bg-marmara-softTeal text-marmara-navy font-extrabold text-xs transition">بطاقة طالب</button>
+                        <button type="button" id="pTypeBtn-parent" onclick="setPortalCardType('parent')" class="py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-extrabold text-xs transition">بطاقة ولي أمر</button>
+                        <button type="button" id="pTypeBtn-both" onclick="setPortalCardType('both')" class="py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-extrabold text-xs transition">الاثنتين معاً</button>
                     </div>
                 </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطالب الثلاثي <span class="text-red-500">*</span></label>
+                    <input type="text" id="portalNameInput" required placeholder="مثال: أحمد محمد العلي" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none font-bold text-slate-800">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الطالب (الكود) <span class="text-red-500">*</span></label>
+                        <input type="text" id="portalIdInput" required placeholder="مثال: 1004" dir="ltr" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none font-mono font-black text-marmara-navy">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الصف الدراسي <span class="text-red-500">*</span></label>
+                        <input type="text" id="portalGradeInput" required placeholder="مثال: العاشر الثانوي" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-marmara-teal focus:outline-none font-bold text-slate-800">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الجنس</label>
+                    <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" id="pGenderMale" onclick="setPortalGender('male')" class="py-2 rounded-lg text-xs font-extrabold bg-marmara-navy text-white transition">ذكر</button>
+                        <button type="button" id="pGenderFemale" onclick="setPortalGender('female')" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 transition">أنثى</button>
+                    </div>
+                </div>
+
+                <div id="portalPhotoSection">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الصورة الشخصية (اختياري)</label>
+                    <input type="file" id="portalPhotoInput" accept="image/*" class="hidden" onchange="handlePortalPhotoUpload(event)">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="document.getElementById('portalPhotoInput').click()" class="flex-1 py-2.5 px-3 bg-marmara-softTeal hover:bg-teal-100 text-marmara-teal border border-dashed border-marmara-teal rounded-xl text-xs font-bold transition">
+                            <i class="fa-solid fa-camera ml-1"></i> اختيار صورة من الجهاز
+                        </button>
+                        <img id="portalPhotoPreviewImg" src="" alt="صورة" class="w-12 h-14 rounded-lg object-cover border border-marmara-teal bg-slate-100 shrink-0">
+                    </div>
+                </div>
+
+                <button type="submit" id="portalSubmitBtn" class="w-full py-3.5 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-black text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane text-marmara-lightTeal"></i> إرسال الطلب للإدارة
+                </button>
             </form>
         </div>
 
-        <div id="portalSuccessCard" class="hidden bg-white rounded-3xl p-8 shadow-md border border-emerald-200 text-center space-y-4 max-w-md mx-auto">
-            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">
+        <!-- Prominent "Request Sent" Confirmation Screen -->
+        <div id="portalSuccessCard" class="hidden bg-white rounded-3xl p-8 shadow-lg border-2 border-emerald-300 text-center space-y-5 toast-anim">
+            <div class="w-20 h-20 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl shadow-inner ring-8 ring-emerald-50">
                 <i class="fa-solid fa-circle-check"></i>
             </div>
-            <h2 class="text-xl font-black text-marmara-navy font-cairo">تم إرسال طلبك بنجاح!</h2>
-            <p id="portalSuccessText" class="text-xs text-slate-600 leading-relaxed"></p>
-            <button type="button" onclick="resetPortalForm()" class="py-2.5 px-6 bg-marmara-teal text-white rounded-xl font-bold text-xs shadow">تقديم طلب جديد</button>
+
+            <div class="space-y-2">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold shadow-sm">
+                    <i class="fa-solid fa-check"></i>
+                    <span>تم إرسال الطلب</span>
+                </span>
+                <h2 class="text-2xl font-black text-marmara-navy font-cairo">تم إرسال طلبك بنجاح!</h2>
+                <p id="portalSuccessText" class="text-xs text-slate-600 leading-relaxed max-w-sm mx-auto"></p>
+            </div>
+
+            <div id="portalSuccessSummary" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-right text-xs space-y-1.5"></div>
+
+            <div class="pt-1">
+                <button type="button" onclick="resetPortalForm()" class="w-full sm:w-auto py-3 px-7 bg-marmara-teal hover:bg-marmara-tealDark text-white rounded-xl font-extrabold text-xs shadow transition inline-flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>تقديم طلب جديد</span>
+                </button>
+            </div>
         </div>
     </main>
 
@@ -1350,6 +1408,35 @@ function doGet(e) {
             <div class="flex items-center justify-end gap-2 pt-2">
                 <button type="button" onclick="closeConfirmModal()" class="py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs">إلغاء</button>
                 <button type="button" id="confirmModalOkBtn" class="py-2 px-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PWA INSTALL GUIDE MODAL ==================== -->
+    <div id="installPwaModal" onclick="closeInstallPwaModal()" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-3">
+                    <img id="installModalIconPreview" src="" alt="أيقونة التطبيق" class="w-14 h-14 rounded-2xl shadow-md border border-slate-200 shrink-0">
+                    <div>
+                        <h3 class="text-sm font-black text-marmara-navy font-cairo">تثبيت تطبيق بطاقات مرمرة</h3>
+                        <p class="text-[11px] text-marmara-teal font-bold">أيقونة البطاقة الرسمية على الشاشة الرئيسية</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallPwaModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="installModalBody" class="space-y-3 text-xs text-slate-700 leading-relaxed"></div>
+
+            <div id="installModalHttpsNote" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 font-bold">
+                <i class="fa-solid fa-circle-info text-amber-600 ml-1"></i>
+                للتثبيت المباشر بضغطة زر على الهاتف والحاسوب، تأكد من فتح التطبيق عبر رابط ويب (<span dir="ltr" class="font-mono">https://</span>) مثل GitHub Pages أو Netlify.
+            </div>
+
+            <div class="flex justify-end pt-1">
+                <button type="button" onclick="closeInstallPwaModal()" class="py-2.5 px-5 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-extrabold text-xs shadow">حسناً، فهمت</button>
             </div>
         </div>
     </div>
@@ -1454,10 +1541,17 @@ function doGet(e) {
         let archiverFilter = 'all';
         let reviewModalIndex = 0;
 
-        // Monthly Attendance state
+        // Attendance state (Pinned by default to Daily mode, switchable to Monthly mode)
+        let attendanceViewMode = 'daily';
+        let attendanceDailyStore = loadJSON('marmara_daily_attendance_v1', {});
         let attendanceStore = loadJSON('marmara_monthly_attendance_v1', {});
-        let currentAttendanceMonth = new Date().toISOString().slice(0, 7);
+        let currentAttendanceDate = (() => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        })();
+        let currentAttendanceMonth = currentAttendanceDate.slice(0, 7);
         let attendanceSignatureUrl = localStorage.getItem('marmara_att_signature') || DEFAULT_SIGNATURE_SVG_URL;
+        let monthlyAggCache = [];
 
         // Portal state
         let isPortalMode = false;
@@ -1692,6 +1786,7 @@ function doGet(e) {
         function initOfficialAssets() {
             const tryLoadLocalFile = (filename, key) => {
                 if (officialAssets[key]) return;
+                // Avoid loading relative file:// images that taint html2canvas exports (SecurityError)
                 if (window.location.protocol === 'file:') return;
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
@@ -1703,7 +1798,9 @@ function doGet(e) {
                         c.getContext('2d').drawImage(img, 0, 0);
                         officialAssets[key] = c.toDataURL('image/png');
                         refreshAllBrandUI();
-                    } catch (e) {}
+                    } catch (e) {
+                        console.warn('Skipped non-exportable local asset:', filename);
+                    }
                 };
                 img.src = filename;
             };
@@ -1719,6 +1816,7 @@ function doGet(e) {
                 JsBarcode(c, value, options);
                 return c.toDataURL('image/png');
             } catch (e) {
+                console.warn('Barcode canvas render warning:', e);
                 return '';
             }
         }
@@ -1866,16 +1964,15 @@ function doGet(e) {
 
             const dbMini = document.getElementById('dbCountMiniBadge');
             const dbSet = document.getElementById('settingsDbCountBadge');
-            const attDb = document.getElementById('attDbBadge');
+            const attBadge = document.getElementById('attDbBadge');
             const totalKnown = getAllKnownStudents().length;
             const qrCount = studentDB.filter(s => s.qrImg).length;
             if (dbMini) dbMini.textContent = `${totalKnown} طالب`;
             if (dbSet) dbSet.textContent = `${studentDB.length} طالب (${qrCount} مع QR مقصوص)`;
-            if (attDb) attDb.textContent = `${totalKnown} طالب بالقاعدة`;
+            if (attBadge) attBadge.textContent = `${totalKnown} طالب بالقاعدة`;
 
             updatePortalLinkDisplay();
             if (!isPortalMode) refreshIssuePreview();
-            else updatePortalPreview();
         }
 
         /* =====================================================================
@@ -1925,7 +2022,6 @@ function doGet(e) {
                     card.innerHTML = `
                         <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
                         <div class="relative z-20 w-full h-[6px] shrink-0" style="background: linear-gradient(90deg, #F59E0B 0%, #2DD4BF 45%, #0D9488 100%);"></div>
-
                         <div class="relative z-10 px-9 py-3 flex items-center justify-between text-white h-[112px] shrink-0"
                              style="background: linear-gradient(115deg, #06162B 0%, #0A2342 60%, #0F345C 100%); border-bottom: 4px solid #0D9488;">
                             <div class="flex items-center gap-4">
@@ -2002,7 +2098,6 @@ function doGet(e) {
                 } else {
                     card.innerHTML = `
                         <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
-
                         <div class="relative z-10 px-9 py-3.5 flex items-center justify-between text-white h-[106px] shrink-0"
                              style="background: linear-gradient(115deg, #06162B 0%, #0A2342 65%, #0F345C 100%); border-bottom: 4px solid #0D9488;">
                             <div class="flex items-center gap-3.5">
@@ -2059,7 +2154,6 @@ function doGet(e) {
                     `;
                 }
             } else {
-                /* ==================== PARENT / FOLLOW-UP CARD ==================== */
                 if (side === 'front') {
                     let qrBlockHtml = '';
                     if (safeQrImg) {
@@ -2106,7 +2200,6 @@ function doGet(e) {
                     card.innerHTML = `
                         <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
                         <div class="relative z-20 w-full h-[6px] shrink-0" style="background: linear-gradient(90deg, #0D9488 0%, #F59E0B 55%, #FCD34D 100%);"></div>
-
                         <div class="relative z-10 px-8 py-3 flex justify-between items-center text-white h-[110px] shrink-0"
                              style="background: linear-gradient(115deg, #06162B 0%, #0A2342 58%, #0E3A4D 100%); border-bottom: 4px solid #F59E0B;">
                             <div class="flex items-center gap-4">
@@ -2186,7 +2279,6 @@ function doGet(e) {
                 } else {
                     card.innerHTML = `
                         <div class="absolute inset-0 card-dot-pattern pointer-events-none"></div>
-
                         <div class="relative z-10 text-white px-8 py-3.5 flex justify-between items-center h-[104px] shrink-0"
                              style="background: linear-gradient(115deg, #06162B 0%, #0A2342 62%, #0E3A4D 100%); border-bottom: 4px solid #F59E0B;">
                             <div class="flex items-center gap-3.5">
@@ -2991,6 +3083,7 @@ function doGet(e) {
                 hideProgressModal();
                 showToast('تم تحميل صورتي الوجه الأمامي والخلفي');
             } catch (e) {
+                console.error('PNG Export Error:', e);
                 hideProgressModal();
                 showToast(`حدث خطأ أثناء تصدير الصور: ${e.message || 'خطأ غير معروف'}`, 'error');
             }
@@ -3015,6 +3108,7 @@ function doGet(e) {
                 hideProgressModal();
                 showToast('تم تحميل ملف PDF بمقاس CR80');
             } catch (e) {
+                console.error('CR80 PDF Error:', e);
                 hideProgressModal();
                 showToast(`حدث خطأ أثناء إنشاء PDF: ${e.message || 'خطأ غير معروف'}`, 'error');
             }
@@ -3046,6 +3140,7 @@ function doGet(e) {
                     page.appendChild(createPrintSlot(fUrl, settings.showCropMarks));
                     page.appendChild(createPrintSlot(bUrl, settings.showCropMarks));
                 } catch (capErr) {
+                    console.warn('Falling back to direct DOM print:', capErr);
                     page.appendChild(createDomPrintSlot(ct, 'front', data, settings.showCropMarks));
                     page.appendChild(createDomPrintSlot(ct, 'back', data, settings.showCropMarks));
                 }
@@ -3054,6 +3149,7 @@ function doGet(e) {
                 hideProgressModal();
                 setTimeout(() => window.print(), 250);
             } catch (e) {
+                console.error('Single Print Error:', e);
                 hideProgressModal();
                 showToast(`حدث خطأ أثناء تجهيز الطباعة: ${e.message || 'خطأ غير معروف'}`, 'error');
             }
@@ -3082,6 +3178,7 @@ function doGet(e) {
                             const bUrl = await captureCR80ToDataUrl(st.cardType, 'back', st, 'image/jpeg', 0.95);
                             rendered.push({ fUrl, bUrl, st });
                         } catch (capErr) {
+                            console.warn('Switching duplex print to direct DOM mode:', capErr);
                             useDomFallback = true;
                             rendered.push({ fUrl: null, bUrl: null, st });
                         }
@@ -3129,6 +3226,7 @@ function doGet(e) {
                 hideProgressModal();
                 setTimeout(() => window.print(), 300);
             } catch (e) {
+                console.error('Duplex Print Error:', e);
                 hideProgressModal();
                 showToast(`حدث خطأ أثناء تجهيز الطباعة: ${e.message || 'خطأ غير معروف'}`, 'error');
             }
@@ -3211,6 +3309,7 @@ function doGet(e) {
                 hideProgressModal();
                 showToast('تم تحميل ملف PDF للطباعة على الوجهين بنجاح!');
             } catch (e) {
+                console.error('Duplex PDF Error:', e);
                 hideProgressModal();
                 showToast(`حدث خطأ أثناء توليد ملف PDF: ${e.message || 'خطأ غير معروف'}`, 'error');
             }
@@ -3833,8 +3932,42 @@ function doGet(e) {
         }
 
         /* =====================================================================
-           12. TAB 3: MONTHLY ATTENDANCE REGISTER (سجل الغياب الشهري)
+           12. TAB 3: DAILY (DEFAULT) & MONTHLY ATTENDANCE REGISTER
            ===================================================================== */
+        function getLocalDateISO(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function parseLocalDate(ymd) {
+            if (!ymd || !ymd.includes('-')) return new Date();
+            const [y, m, day] = ymd.split('-').map(Number);
+            return new Date(y, (m || 1) - 1, day || 1);
+        }
+
+        function normalizeArabicNameKey(name) {
+            return String(name || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .toLowerCase();
+        }
+
+        function getAttendanceStudentKey(id, name) {
+            const normId = normalizeId(id);
+            if (normId) return `id:${normId}`;
+            const normName = normalizeArabicNameKey(name);
+            return normName ? `name:${normName}` : `tmp:${Math.random().toString(36).slice(2, 8)}`;
+        }
+
+        function getDailyAttendanceRecords(dateKey = currentAttendanceDate) {
+            if (!Array.isArray(attendanceDailyStore[dateKey])) {
+                attendanceDailyStore[dateKey] = [];
+            }
+            return attendanceDailyStore[dateKey];
+        }
+
         function getAttendanceMonthRecords(monthKey = currentAttendanceMonth) {
             if (!Array.isArray(attendanceStore[monthKey])) {
                 attendanceStore[monthKey] = [];
@@ -3843,7 +3976,162 @@ function doGet(e) {
         }
 
         function saveAttendanceStore() {
+            saveJSON('marmara_daily_attendance_v1', attendanceDailyStore);
             saveJSON('marmara_monthly_attendance_v1', attendanceStore);
+        }
+
+        function getRecordedDatesInMonth(monthKey) {
+            const prefix = `${monthKey}-`;
+            return Object.keys(attendanceDailyStore)
+                .filter(k => k.startsWith(prefix) && Array.isArray(attendanceDailyStore[k]) && attendanceDailyStore[k].length > 0)
+                .sort();
+        }
+
+        function buildMonthlyAggregatedRecords(monthKey = currentAttendanceMonth) {
+            const map = new Map();
+            const dates = getRecordedDatesInMonth(monthKey);
+
+            // 1. Aggregate all daily records in this month
+            dates.forEach(dateKey => {
+                const list = attendanceDailyStore[dateKey] || [];
+                list.forEach(rec => {
+                    const key = getAttendanceStudentKey(rec.id, rec.name);
+                    if (!map.has(key)) {
+                        map.set(key, {
+                            key,
+                            uid: rec.uid || ('agg_' + key),
+                            id: rec.id || '',
+                            name: rec.name || '',
+                            section: rec.section || settings.defaultGrade,
+                            dates: [dateKey],
+                            manualExtra: 0
+                        });
+                    } else {
+                        const item = map.get(key);
+                        if (!item.dates.includes(dateKey)) item.dates.push(dateKey);
+                        if (rec.id && !item.id) item.id = rec.id;
+                        if (rec.name && (!item.name || item.name === 'طالب بدون اسم')) item.name = rec.name;
+                        if (rec.section && rec.section.trim()) item.section = rec.section.trim();
+                    }
+                });
+            });
+
+            // 2. Merge any manual/legacy monthly records or adjustments
+            const manualList = getAttendanceMonthRecords(monthKey);
+            manualList.forEach(m => {
+                const key = getAttendanceStudentKey(m.id, m.name);
+                const extra = parseInt(m.days, 10) || 0;
+                if (map.has(key)) {
+                    const item = map.get(key);
+                    item.manualExtra += extra;
+                    if (m.id && !item.id) item.id = m.id;
+                    if (m.name && (!item.name || item.name === 'طالب بدون اسم')) item.name = m.name;
+                    if (m.section && m.section.trim()) item.section = m.section.trim();
+                } else if (extra > 0 || m.isManualBlank) {
+                    map.set(key, {
+                        key,
+                        uid: m.uid || ('man_' + key),
+                        id: m.id || '',
+                        name: m.name || '',
+                        section: m.section || settings.defaultGrade,
+                        dates: [],
+                        manualExtra: Math.max(1, extra)
+                    });
+                }
+            });
+
+            return Array.from(map.values()).map(item => ({
+                ...item,
+                days: Math.max(1, item.dates.length + item.manualExtra)
+            }));
+        }
+
+        function setAttendanceViewMode(mode) {
+            attendanceViewMode = mode === 'monthly' ? 'monthly' : 'daily';
+            if (attendanceViewMode === 'monthly') {
+                currentAttendanceMonth = (document.getElementById('attendanceMonthPicker')?.value) || currentAttendanceDate.slice(0, 7);
+            } else {
+                const datePicker = document.getElementById('attendanceDatePicker');
+                if (datePicker && datePicker.value) currentAttendanceDate = datePicker.value;
+                currentAttendanceMonth = currentAttendanceDate.slice(0, 7);
+            }
+            syncAttendanceModeUI();
+            renderAttendanceAll();
+        }
+
+        function syncAttendanceModeUI() {
+            const isDaily = attendanceViewMode === 'daily';
+            const btnDaily = document.getElementById('attModeBtn-daily');
+            const btnMonthly = document.getElementById('attModeBtn-monthly');
+            if (btnDaily && btnMonthly) {
+                btnDaily.className = isDaily
+                    ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-marmara-navy text-white shadow transition flex items-center justify-center gap-1.5'
+                    : 'py-2 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:text-marmara-navy transition flex items-center justify-center gap-1.5';
+                btnMonthly.className = !isDaily
+                    ? 'py-2 px-3 rounded-xl text-xs font-extrabold bg-marmara-navy text-white shadow transition flex items-center justify-center gap-1.5'
+                    : 'py-2 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:text-marmara-navy transition flex items-center justify-center gap-1.5';
+            }
+
+            const dailyBox = document.getElementById('attDailyDateBox');
+            const monthlyBox = document.getElementById('attMonthlyPickerBox');
+            if (dailyBox) dailyBox.classList.toggle('hidden', !isDaily);
+            if (monthlyBox) monthlyBox.classList.toggle('hidden', isDaily);
+
+            const panelTitle = document.getElementById('attPanelTitle');
+            if (panelTitle) {
+                panelTitle.innerHTML = isDaily
+                    ? '<i class="fa-solid fa-calendar-day text-marmara-teal"></i><span>سجل الغياب اليومي</span>'
+                    : '<i class="fa-solid fa-calendar-days text-marmara-teal"></i><span>سجل الغياب الشهري</span>';
+            }
+
+            const pasteLabel = document.getElementById('attPasteLabel');
+            if (pasteLabel) {
+                pasteLabel.textContent = isDaily
+                    ? 'لصق نص الغياب اليومي (يفرز الشعب ويحسب مجموع الشهر تلقائياً):'
+                    : 'لصق نص الغياب وترحيله للشهر (يزيد الأيام تلقائياً عند التكرار):';
+            }
+
+            const procBtn = document.getElementById('attProcessBtnText');
+            if (procBtn) {
+                procBtn.textContent = isDaily ? 'فرز النص وتسجيل غياب اليوم' : 'فرز النص وترحيل الغياب للشهر';
+            }
+
+            const prevBarTitle = document.getElementById('attPreviewBarTitle');
+            if (prevBarTitle) {
+                prevBarTitle.innerHTML = isDaily
+                    ? '<i class="fa-solid fa-file-lines text-marmara-teal"></i><span>معاينة كشف الغياب اليومي (مُلاءَم تلقائياً للهاتف)</span>'
+                    : '<i class="fa-solid fa-file-lines text-marmara-teal"></i><span>معاينة كشف الغياب الشهري (مُلاءَم تلقائياً للهاتف)</span>';
+            }
+
+            const mainTitle = document.getElementById('attSheetMainTitle');
+            if (mainTitle) mainTitle.textContent = isDaily ? 'كشف الغياب اليومي' : 'كشف الغياب الشهري';
+
+            const countHeader = document.getElementById('attSheetCountColHeader');
+            if (countHeader) countHeader.textContent = isDaily ? 'مجموع غيابه بالشهر' : 'أيام الغياب بالشهر';
+
+            const datePicker = document.getElementById('attendanceDatePicker');
+            if (datePicker) datePicker.value = currentAttendanceDate;
+
+            const monthPicker = document.getElementById('attendanceMonthPicker');
+            if (monthPicker) monthPicker.value = currentAttendanceMonth;
+        }
+
+        function setAttendanceDateToToday() {
+            currentAttendanceDate = getLocalDateISO();
+            currentAttendanceMonth = currentAttendanceDate.slice(0, 7);
+            syncAttendanceModeUI();
+            renderAttendanceAll();
+        }
+
+        function onAttendanceDateChange() {
+            const picker = document.getElementById('attendanceDatePicker');
+            if (picker && picker.value) {
+                currentAttendanceDate = picker.value;
+                currentAttendanceMonth = currentAttendanceDate.slice(0, 7);
+                const mPicker = document.getElementById('attendanceMonthPicker');
+                if (mPicker) mPicker.value = currentAttendanceMonth;
+                renderAttendanceAll();
+            }
         }
 
         function processSignatureImage(file, callback) {
@@ -3939,10 +4227,6 @@ function doGet(e) {
         }
 
         function initAttendanceSection() {
-            const picker = document.getElementById('attendanceMonthPicker');
-            if (picker && !picker.value) {
-                picker.value = currentAttendanceMonth;
-            }
             const logoEl = document.getElementById('attSheetLogo');
             if (logoEl) logoEl.innerHTML = getLogoHTML();
 
@@ -3952,12 +4236,7 @@ function doGet(e) {
             const badge = document.getElementById('attDbBadge');
             if (badge) badge.textContent = `${getAllKnownStudents().length} طالب بالقاعدة`;
 
-            const today = new Date();
-            const dayEl = document.getElementById('attSheetDayName');
-            const dateEl = document.getElementById('attSheetFullDate');
-            if (dayEl) dayEl.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(today);
-            if (dateEl) dateEl.textContent = new Intl.DateTimeFormat('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }).format(today);
-
+            syncAttendanceModeUI();
             renderAttendanceAll();
             setTimeout(fitAttendanceSheetToViewport, 60);
         }
@@ -3971,30 +4250,39 @@ function doGet(e) {
         }
 
         function upsertAttendanceAbsence(entry, incrementDays = 1) {
-            const records = getAttendanceMonthRecords();
             const cleanId = toLatinDigits(entry.id || '').trim();
-            const normId = normalizeId(cleanId);
             const cleanName = (entry.name || '').trim();
-            const normName = cleanName.replace(/\s+/g, ' ').toLowerCase();
-
             const dbMatch = cleanId ? findStudentRecordById(cleanId) : null;
             const resolvedName = cleanName || (dbMatch && dbMatch.name) || 'طالب بدون اسم';
             const resolvedSection = (entry.section || '').trim() || (dbMatch && dbMatch.grade) || settings.defaultGrade;
+            const targetKey = getAttendanceStudentKey(cleanId, resolvedName);
 
-            let existing = null;
-            if (normId) {
-                existing = records.find(r => normalizeId(r.id) === normId);
-            }
-            if (!existing && normName) {
-                existing = records.find(r => (r.name || '').replace(/\s+/g, ' ').toLowerCase() === normName);
-            }
-
-            if (existing) {
-                existing.days = Math.max(1, (parseInt(existing.days, 10) || 1) + incrementDays);
-                if (cleanId && !existing.id) existing.id = cleanId;
-                if (cleanName && existing.name === 'طالب بدون اسم') existing.name = cleanName;
-                if (entry.section && entry.section.trim()) existing.section = entry.section.trim();
+            if (attendanceViewMode === 'daily') {
+                const dailyRecords = getDailyAttendanceRecords(currentAttendanceDate);
+                const existing = dailyRecords.find(r => getAttendanceStudentKey(r.id, r.name) === targetKey);
+                if (existing) {
+                    if (cleanId && !existing.id) existing.id = cleanId;
+                    if (cleanName && existing.name === 'طالب بدون اسم') existing.name = cleanName;
+                    if (entry.section && entry.section.trim()) existing.section = entry.section.trim();
+                    return 'exists';
+                }
+                dailyRecords.push({
+                    uid: 'day_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    id: cleanId,
+                    name: resolvedName,
+                    section: resolvedSection
+                });
+                return 'added';
             } else {
+                const records = getAttendanceMonthRecords(currentAttendanceMonth);
+                const existing = records.find(r => getAttendanceStudentKey(r.id, r.name) === targetKey);
+                if (existing) {
+                    existing.days = (parseInt(existing.days, 10) || 0) + incrementDays;
+                    if (cleanId && !existing.id) existing.id = cleanId;
+                    if (cleanName && existing.name === 'طالب بدون اسم') existing.name = cleanName;
+                    if (entry.section && entry.section.trim()) existing.section = entry.section.trim();
+                    return 'updated';
+                }
                 records.push({
                     uid: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                     id: cleanId,
@@ -4002,6 +4290,7 @@ function doGet(e) {
                     section: resolvedSection,
                     days: Math.max(1, incrementDays)
                 });
+                return 'added';
             }
         }
 
@@ -4053,7 +4342,11 @@ function doGet(e) {
             inputEl.value = '';
             saveAttendanceStore();
             renderAttendanceAll();
-            showToast(`تم ترحيل ${processedCount} حالة غياب واحتساب الأيام تلقائياً`);
+            showToast(
+                attendanceViewMode === 'daily'
+                    ? `تم تسجيل ${processedCount} حالة غياب ليوم ${currentAttendanceDate} وتحديث المجموع الشهري تلقائياً`
+                    : `تم ترحيل ${processedCount} حالة غياب إلى السجل الشهري تلقائياً`
+            );
         }
 
         function importStudentsFromDBToAttendance() {
@@ -4091,7 +4384,7 @@ function doGet(e) {
                 });
                 saveAttendanceStore();
                 renderAttendanceAll();
-                showToast(`تم استيراد ${rows.length} سجل من Excel إلى كشف الشهر`);
+                showToast(`تم استيراد ${rows.length} سجل من Excel إلى ${attendanceViewMode === 'daily' ? 'كشف اليوم' : 'كشف الشهر'}`);
             });
             event.target.value = '';
         }
@@ -4126,12 +4419,17 @@ function doGet(e) {
                     <span class="bg-marmara-teal text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">+ تسجيل غياب</span>
                 `;
                 btn.onclick = () => {
-                    upsertAttendanceAbsence({ id: st.id, name: st.name, section: st.grade }, 1);
+                    const status = upsertAttendanceAbsence({ id: st.id, name: st.name, section: st.grade }, 1);
                     saveAttendanceStore();
                     renderAttendanceAll();
                     box.classList.add('hidden');
                     document.getElementById('attStudentSearch').value = '';
-                    showToast(`تم تسجيل غياب: ${st.name || st.id}`);
+                    showToast(
+                        status === 'exists'
+                            ? `الطالب (${st.name || st.id}) مسجل بالفعل في غياب هذا اليوم`
+                            : `تم تسجيل غياب: ${st.name || st.id}`,
+                        status === 'exists' ? 'info' : 'success'
+                    );
                 };
                 box.appendChild(btn);
             });
@@ -4139,20 +4437,31 @@ function doGet(e) {
         }
 
         function addManualAttendanceRow() {
-            const records = getAttendanceMonthRecords();
-            records.unshift({
-                uid: 'att_man_' + Date.now(),
-                id: '',
-                name: '',
-                section: settings.defaultGrade,
-                days: 1
-            });
+            if (attendanceViewMode === 'daily') {
+                const records = getDailyAttendanceRecords(currentAttendanceDate);
+                records.unshift({
+                    uid: 'day_man_' + Date.now(),
+                    id: '',
+                    name: '',
+                    section: settings.defaultGrade
+                });
+            } else {
+                const records = getAttendanceMonthRecords(currentAttendanceMonth);
+                records.unshift({
+                    uid: 'att_man_' + Date.now(),
+                    id: '',
+                    name: '',
+                    section: settings.defaultGrade,
+                    days: 1,
+                    isManualBlank: true
+                });
+            }
             saveAttendanceStore();
             renderAttendanceAll();
         }
 
-        function updateAttendanceRecordField(uid, field, value) {
-            const records = getAttendanceMonthRecords();
+        function updateDailyRecordField(uid, field, value) {
+            const records = getDailyAttendanceRecords(currentAttendanceDate);
             const rec = records.find(r => r.uid === uid);
             if (!rec) return;
 
@@ -4166,43 +4475,127 @@ function doGet(e) {
                 saveAttendanceStore();
                 renderAttendanceAll();
                 return;
-            } else if (field === 'days') {
-                rec.days = Math.max(1, parseInt(toLatinDigits(value), 10) || 1);
-                saveAttendanceStore();
+            }
+            rec[field] = value;
+            saveAttendanceStore();
+            renderAttendanceSheetOnly();
+        }
+
+        function deleteDailyAttendanceRecord(uid) {
+            attendanceDailyStore[currentAttendanceDate] = getDailyAttendanceRecords(currentAttendanceDate).filter(r => r.uid !== uid);
+            saveAttendanceStore();
+            renderAttendanceAll();
+            showToast('تم حذف الطالب من غياب اليوم', 'info');
+        }
+
+        function updateMonthlyRecordByIdx(idx, field, value) {
+            const agg = monthlyAggCache[idx];
+            if (!agg) return;
+            const oldKey = agg.key;
+            const monthKey = currentAttendanceMonth;
+            const newVal = field === 'id' ? toLatinDigits(value).trim() : value;
+
+            const applyToRecord = r => {
+                if (field === 'id') {
+                    r.id = newVal;
+                    const match = newVal ? findStudentRecordById(newVal) : null;
+                    if (match) {
+                        if (match.name && !r.name) r.name = match.name;
+                        if (match.grade) r.section = match.grade;
+                    }
+                } else {
+                    r[field] = newVal;
+                }
+            };
+
+            // Update across all daily logs of this month
+            getRecordedDatesInMonth(monthKey).forEach(dateKey => {
+                (attendanceDailyStore[dateKey] || []).forEach(r => {
+                    if (getAttendanceStudentKey(r.id, r.name) === oldKey) applyToRecord(r);
+                });
+            });
+
+            // Update across manual monthly records of this month
+            getAttendanceMonthRecords(monthKey).forEach(r => {
+                if (getAttendanceStudentKey(r.id, r.name) === oldKey) {
+                    applyToRecord(r);
+                    delete r.isManualBlank;
+                }
+            });
+
+            agg[field] = newVal;
+            agg.key = getAttendanceStudentKey(agg.id, agg.name);
+            saveAttendanceStore();
+
+            if (field === 'id') {
                 renderAttendanceAll();
-                return;
             } else {
-                rec[field] = value;
-                saveAttendanceStore();
                 renderAttendanceSheetOnly();
             }
         }
 
-        function stepAttendanceDays(uid, delta) {
-            const records = getAttendanceMonthRecords();
-            const rec = records.find(r => r.uid === uid);
-            if (!rec) return;
-            rec.days = Math.max(1, (parseInt(rec.days, 10) || 1) + delta);
+        function stepMonthlyDaysByIdx(idx, delta) {
+            const agg = monthlyAggCache[idx];
+            if (!agg) return;
+            const monthKey = currentAttendanceMonth;
+            const currentDays = Math.max(1, parseInt(agg.days, 10) || 1);
+            const targetDays = Math.max(1, currentDays + delta);
+            const neededExtra = targetDays - agg.dates.length;
+
+            const manualList = getAttendanceMonthRecords(monthKey);
+            let manualRec = manualList.find(r => getAttendanceStudentKey(r.id, r.name) === agg.key);
+            if (!manualRec) {
+                manualRec = {
+                    uid: 'att_adj_' + Date.now(),
+                    id: agg.id || '',
+                    name: agg.name || '',
+                    section: agg.section || settings.defaultGrade,
+                    days: neededExtra
+                };
+                manualList.push(manualRec);
+            } else {
+                manualRec.days = neededExtra;
+            }
             saveAttendanceStore();
             renderAttendanceAll();
         }
 
-        function deleteAttendanceRecord(uid) {
-            attendanceStore[currentAttendanceMonth] = getAttendanceMonthRecords().filter(r => r.uid !== uid);
-            saveAttendanceStore();
-            renderAttendanceAll();
-            showToast('تم حذف السجل من الشهر', 'info');
-        }
-
-        function clearAttendanceMonthData() {
-            const records = getAttendanceMonthRecords();
-            if (records.length === 0) return;
-            openConfirmModal('مسح غياب الشهر', `هل أنت متأكد من حذف جميع سجلات الغياب لشهر ${currentAttendanceMonth}؟`, () => {
-                attendanceStore[currentAttendanceMonth] = [];
-                saveAttendanceStore();
-                renderAttendanceAll();
-                showToast('تم مسح سجلات الشهر بنجاح', 'info');
+        function deleteMonthlyRecordByIdx(idx) {
+            const agg = monthlyAggCache[idx];
+            if (!agg) return;
+            const monthKey = currentAttendanceMonth;
+            getRecordedDatesInMonth(monthKey).forEach(dateKey => {
+                attendanceDailyStore[dateKey] = (attendanceDailyStore[dateKey] || []).filter(r => getAttendanceStudentKey(r.id, r.name) !== agg.key);
             });
+            attendanceStore[monthKey] = getAttendanceMonthRecords(monthKey).filter(r => getAttendanceStudentKey(r.id, r.name) !== agg.key);
+            saveAttendanceStore();
+            renderAttendanceAll();
+            showToast('تم حذف سجل الطالب من هذا الشهر', 'info');
+        }
+
+        function clearAttendanceCurrentViewData() {
+            if (attendanceViewMode === 'daily') {
+                const records = getDailyAttendanceRecords(currentAttendanceDate);
+                if (records.length === 0) return;
+                openConfirmModal('مسح غياب اليوم', `هل أنت متأكد من حذف جميع سجلات غياب يوم ${currentAttendanceDate}؟ (ستبقى بقية أيام الشهر محفوظة)`, () => {
+                    attendanceDailyStore[currentAttendanceDate] = [];
+                    saveAttendanceStore();
+                    renderAttendanceAll();
+                    showToast('تم مسح غياب هذا اليوم بنجاح', 'info');
+                });
+            } else {
+                const agg = buildMonthlyAggregatedRecords(currentAttendanceMonth);
+                if (agg.length === 0) return;
+                openConfirmModal('مسح غياب الشهر بالكامل', `هل أنت متأكد من حذف جميع سجلات الغياب اليومية والشهرية لشهر ${currentAttendanceMonth}؟`, () => {
+                    getRecordedDatesInMonth(currentAttendanceMonth).forEach(dateKey => {
+                        delete attendanceDailyStore[dateKey];
+                    });
+                    attendanceStore[currentAttendanceMonth] = [];
+                    saveAttendanceStore();
+                    renderAttendanceAll();
+                    showToast('تم مسح سجلات الشهر بالكامل', 'info');
+                });
+            }
         }
 
         function formatArabicMonthTitle(ym) {
@@ -4212,65 +4605,161 @@ function doGet(e) {
             return new Intl.DateTimeFormat('ar-EG', { year: 'numeric', month: 'long' }).format(d);
         }
 
-        function renderAttendanceEditableList() {
-            const records = getAttendanceMonthRecords();
-            const badge = document.getElementById('attListCountBadge');
-            if (badge) badge.textContent = `سجلات الشهر: ${records.length} طالب`;
+        function formatShortDayMonth(ymd) {
+            if (!ymd || !ymd.includes('-')) return ymd || '';
+            const parts = ymd.split('-');
+            return `${parseInt(parts[2], 10)}/${parseInt(parts[1], 10)}`;
+        }
 
+        function renderAttendanceEditableList() {
+            const monthKey = attendanceViewMode === 'daily' ? currentAttendanceDate.slice(0, 7) : currentAttendanceMonth;
+            const recordedDates = getRecordedDatesInMonth(monthKey);
+            const archiveHint = document.getElementById('attMonthArchiveSummary');
+            if (archiveHint) archiveHint.textContent = `أيام محفوظة بهذا الشهر: ${recordedDates.length}`;
+
+            const monthlyHint = document.getElementById('attMonthlyDaysCountHint');
+            if (monthlyHint) {
+                monthlyHint.textContent = recordedDates.length > 0
+                    ? `مُجمَّع تلقائياً من ${recordedDates.length} ${recordedDates.length === 1 ? 'يوم' : (recordedDates.length === 2 ? 'يومين' : 'أيام')} مسجلة`
+                    : 'لا توجد سجلات يومية مسجلة في هذا الشهر بعد';
+            }
+
+            const badge = document.getElementById('attListCountBadge');
             const listEl = document.getElementById('attEditableList');
             if (!listEl) return;
 
-            if (records.length === 0) {
-                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 font-bold">لا توجد حالات غياب مسجلة لهذا الشهر بعد.</div>`;
-                return;
-            }
+            const monthlyAgg = buildMonthlyAggregatedRecords(monthKey);
+            monthlyAggCache = monthlyAgg;
+            const monthTotalMap = new Map(monthlyAgg.map(item => [item.key, item.days]));
 
-            listEl.innerHTML = '';
-            records.forEach(rec => {
-                const days = parseInt(rec.days, 10) || 1;
-                const row = document.createElement('div');
-                row.className = 'p-3 space-y-2 hover:bg-slate-50 transition';
-                row.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <input type="text" value="${escapeHtml(rec.id || '')}" placeholder="الرقم" dir="ltr"
-                               onchange="updateAttendanceRecordField('${rec.uid}', 'id', this.value)"
-                               class="w-20 px-2 py-1.5 text-xs font-mono font-black text-marmara-navy bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-marmara-teal focus:outline-none">
-                        <input type="text" value="${escapeHtml(rec.name || '')}" placeholder="اسم الطالب الكامل"
-                               oninput="updateAttendanceRecordField('${rec.uid}', 'name', this.value)"
-                               class="flex-1 px-2.5 py-1.5 text-xs font-extrabold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-marmara-teal focus:outline-none">
-                        <button type="button" onclick="deleteAttendanceRecord('${rec.uid}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="حذف">
-                            <i class="fa-solid fa-trash-can text-xs"></i>
-                        </button>
-                    </div>
-                    <div class="flex items-center justify-between gap-2">
-                        <input type="text" value="${escapeHtml(rec.section || '')}" placeholder="الشعبة / الصف"
-                               oninput="updateAttendanceRecordField('${rec.uid}', 'section', this.value)"
-                               class="flex-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg focus:border-marmara-teal focus:outline-none">
-                        <div class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200 shrink-0">
-                            <span class="text-[10px] font-bold text-slate-500 ml-1">الأيام:</span>
-                            <button type="button" onclick="stepAttendanceDays('${rec.uid}', -1)" class="w-5 h-5 rounded bg-white hover:bg-slate-200 text-slate-700 font-black text-xs flex items-center justify-center">-</button>
-                            <span class="px-2 font-mono font-black text-xs ${days >= 3 ? 'text-red-600' : (days === 2 ? 'text-amber-600' : 'text-marmara-navy')}">${days}</span>
-                            <button type="button" onclick="stepAttendanceDays('${rec.uid}', 1)" class="w-5 h-5 rounded bg-marmara-teal text-white font-black text-xs flex items-center justify-center">+</button>
+            if (attendanceViewMode === 'daily') {
+                const records = getDailyAttendanceRecords(currentAttendanceDate);
+                if (badge) badge.textContent = `غياب اليوم: ${records.length} طالب`;
+
+                if (records.length === 0) {
+                    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 font-bold">لا توجد حالات غياب مسجلة ليوم ${escapeHtml(currentAttendanceDate)}.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = '';
+                records.forEach(rec => {
+                    const key = getAttendanceStudentKey(rec.id, rec.name);
+                    const totalMonthDays = monthTotalMap.get(key) || 1;
+                    const pillCls = totalMonthDays >= 3
+                        ? 'bg-red-100 text-red-700 border-red-200'
+                        : (totalMonthDays === 2 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-slate-100 text-marmara-navy border-slate-200');
+
+                    const row = document.createElement('div');
+                    row.className = 'p-3 space-y-2 hover:bg-slate-50 transition';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${escapeHtml(rec.id || '')}" placeholder="الرقم" dir="ltr"
+                                   onchange="updateDailyRecordField('${rec.uid}', 'id', this.value)"
+                                   class="w-20 px-2 py-1.5 text-xs font-mono font-black text-marmara-navy bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-marmara-teal focus:outline-none">
+                            <input type="text" value="${escapeHtml(rec.name || '')}" placeholder="اسم الطالب الكامل"
+                                   oninput="updateDailyRecordField('${rec.uid}', 'name', this.value)"
+                                   class="flex-1 px-2.5 py-1.5 text-xs font-extrabold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-marmara-teal focus:outline-none">
+                            <button type="button" onclick="deleteDailyAttendanceRecord('${rec.uid}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="حذف من اليوم">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
                         </div>
-                    </div>
-                `;
-                listEl.appendChild(row);
-            });
+                        <div class="flex items-center justify-between gap-2">
+                            <input type="text" value="${escapeHtml(rec.section || '')}" placeholder="الشعبة / الصف"
+                                   oninput="updateDailyRecordField('${rec.uid}', 'section', this.value)"
+                                   class="flex-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg focus:border-marmara-teal focus:outline-none">
+                            <span class="px-2.5 py-1 rounded-lg border text-[10px] font-extrabold shrink-0 ${pillCls}">
+                                بالشهر: ${totalMonthDays} ${totalMonthDays === 1 ? 'يوم' : (totalMonthDays === 2 ? 'يومان' : 'أيام')}
+                            </span>
+                        </div>
+                    `;
+                    listEl.appendChild(row);
+                });
+            } else {
+                if (badge) badge.textContent = `سجلات الشهر: ${monthlyAgg.length} طالب`;
+
+                if (monthlyAgg.length === 0) {
+                    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 font-bold">لا توجد حالات غياب مسجلة لهذا الشهر بعد.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = '';
+                monthlyAgg.forEach((rec, idx) => {
+                    const days = parseInt(rec.days, 10) || 1;
+                    const row = document.createElement('div');
+                    row.className = 'p-3 space-y-2 hover:bg-slate-50 transition';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${escapeHtml(rec.id || '')}" placeholder="الرقم" dir="ltr"
+                                   onchange="updateMonthlyRecordByIdx(${idx}, 'id', this.value)"
+                                   class="w-20 px-2 py-1.5 text-xs font-mono font-black text-marmara-navy bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-marmara-teal focus:outline-none">
+                            <input type="text" value="${escapeHtml(rec.name || '')}" placeholder="اسم الطالب الكامل"
+                                   oninput="updateMonthlyRecordByIdx(${idx}, 'name', this.value)"
+                                   class="flex-1 px-2.5 py-1.5 text-xs font-extrabold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:border-marmara-teal focus:outline-none">
+                            <button type="button" onclick="deleteMonthlyRecordByIdx(${idx})" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="حذف من الشهر">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <input type="text" value="${escapeHtml(rec.section || '')}" placeholder="الشعبة / الصف"
+                                   oninput="updateMonthlyRecordByIdx(${idx}, 'section', this.value)"
+                                   class="flex-1 px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-white border border-slate-200 rounded-lg focus:border-marmara-teal focus:outline-none">
+                            <div class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200 shrink-0">
+                                <span class="text-[10px] font-bold text-slate-500 ml-1">الأيام:</span>
+                                <button type="button" onclick="stepMonthlyDaysByIdx(${idx}, -1)" class="w-5 h-5 rounded bg-white hover:bg-slate-200 text-slate-700 font-black text-xs flex items-center justify-center">-</button>
+                                <span class="px-2 font-mono font-black text-xs ${days >= 3 ? 'text-red-600' : (days === 2 ? 'text-amber-600' : 'text-marmara-navy')}">${days}</span>
+                                <button type="button" onclick="stepMonthlyDaysByIdx(${idx}, 1)" class="w-5 h-5 rounded bg-marmara-teal text-white font-black text-xs flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    `;
+                    listEl.appendChild(row);
+                });
+            }
         }
 
         function renderAttendanceSheetOnly() {
-            const records = getAttendanceMonthRecords();
-            const monthLabel = document.getElementById('attSheetMonthLabel');
-            if (monthLabel) monthLabel.textContent = `شهر: ${formatArabicMonthTitle(currentAttendanceMonth)}`;
+            const isDaily = attendanceViewMode === 'daily';
+            const monthKey = isDaily ? currentAttendanceDate.slice(0, 7) : currentAttendanceMonth;
+            const refDate = isDaily ? parseLocalDate(currentAttendanceDate) : new Date();
+
+            const dayEl = document.getElementById('attSheetDayName');
+            const dateEl = document.getElementById('attSheetFullDate');
+            if (dayEl) dayEl.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(refDate);
+            if (dateEl) dateEl.textContent = new Intl.DateTimeFormat('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }).format(refDate);
+
+            const periodLabel = document.getElementById('attSheetMonthLabel');
+            if (periodLabel) {
+                periodLabel.textContent = isDaily
+                    ? `التاريخ: ${new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(refDate)}`
+                    : `شهر: ${formatArabicMonthTitle(currentAttendanceMonth)}`;
+            }
 
             const tbody = document.getElementById('attSheetTableBody');
             if (!tbody) return;
 
-            if (records.length === 0) {
+            const monthlyAgg = buildMonthlyAggregatedRecords(monthKey);
+            const monthTotalMap = new Map(monthlyAgg.map(item => [item.key, item]));
+
+            const sourceRows = isDaily
+                ? getDailyAttendanceRecords(currentAttendanceDate).map(r => {
+                    const key = getAttendanceStudentKey(r.id, r.name);
+                    const aggInfo = monthTotalMap.get(key);
+                    return {
+                        id: r.id,
+                        name: r.name,
+                        section: r.section,
+                        days: aggInfo ? aggInfo.days : 1,
+                        dates: []
+                    };
+                })
+                : monthlyAgg;
+
+            if (sourceRows.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="4" class="border-2 border-slate-800 px-4 py-10 text-center text-slate-400 font-bold text-sm">
-                            أضف طلاباً أو الصق نص الغياب من القائمة الجانبية لعرض الكشف هنا.
+                            ${isDaily
+                                ? 'أضف طلاباً أو الصق نص الغياب اليومي من القائمة الجانبية لعرض كشف اليوم هنا.'
+                                : 'لا توجد حالات غياب مسجلة في هذا الشهر بعد.'}
                         </td>
                     </tr>
                 `;
@@ -4279,7 +4768,7 @@ function doGet(e) {
             }
 
             const grouped = new Map();
-            records.forEach(r => {
+            sourceRows.forEach(r => {
                 const sec = (r.section || 'شعب عامة').trim();
                 if (!grouped.has(sec)) grouped.set(sec, []);
                 grouped.get(sec).push(r);
@@ -4304,12 +4793,19 @@ function doGet(e) {
                             ? 'background-color:#FEF3C7; color:#B45309; border:1px solid #FCD34D;'
                             : 'background-color:#F1F5F9; color:#0A2342; border:1px solid #CBD5E1;');
 
+                    const datesNote = (!isDaily && it.dates && it.dates.length > 0)
+                        ? `<div class="text-[10px] font-mono text-slate-500 font-semibold mt-0.5">التواريخ: ${it.dates.map(formatShortDayMonth).join(' ، ')}</div>`
+                        : '';
+
                     const tr = document.createElement('tr');
                     tr.style.backgroundColor = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
                     tr.innerHTML = `
                         <td class="border-2 border-slate-800 px-3 py-2 text-center font-bold">${idx + 1}</td>
                         <td class="border-2 border-slate-800 px-3 py-2 text-center font-mono font-bold text-slate-700" dir="ltr">${escapeHtml(it.id || '-')}</td>
-                        <td class="border-2 border-slate-800 px-3 py-2 font-extrabold text-slate-900">${escapeHtml(it.name || 'بدون اسم')}</td>
+                        <td class="border-2 border-slate-800 px-3 py-2 font-extrabold text-slate-900">
+                            <div>${escapeHtml(it.name || 'بدون اسم')}</div>
+                            ${datesNote}
+                        </td>
                         <td class="border-2 border-slate-800 px-3 py-2 text-center">
                             <span class="inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[11px]" style="${badgeStyle}">
                                 ${days} ${days === 1 ? 'يوم' : (days === 2 ? 'يومان' : 'أيام')}
@@ -4346,7 +4842,11 @@ function doGet(e) {
         window.addEventListener('resize', fitAttendanceSheetToViewport);
 
         async function downloadAttendanceSheetImage() {
-            const records = getAttendanceMonthRecords();
+            const isDaily = attendanceViewMode === 'daily';
+            const records = isDaily
+                ? getDailyAttendanceRecords(currentAttendanceDate)
+                : buildMonthlyAggregatedRecords(currentAttendanceMonth);
+
             if (records.length === 0) {
                 showToast('لا يمكن تحميل كشف فارغ، أضف طلاباً أولاً', 'error');
                 return;
@@ -4362,7 +4862,7 @@ function doGet(e) {
             const prevTransform = scaler.style.transform;
             const prevHeight = box.style.height;
 
-            showProgressModal('جاري تجهيز صورة كشف الغياب الشهري بدقة عالية...', 40);
+            showProgressModal(isDaily ? 'جاري تجهيز صورة كشف الغياب اليومي...' : 'جاري تجهيز صورة كشف الغياب الشهري...', 40);
             try {
                 scaler.style.transform = 'scale(1)';
                 box.style.height = 'auto';
@@ -4383,12 +4883,14 @@ function doGet(e) {
                 fitAttendanceSheetToViewport();
 
                 const link = document.createElement('a');
-                link.download = `Marmara_Attendance_${currentAttendanceMonth}.png`;
+                link.download = isDaily
+                    ? `Marmara_Daily_Attendance_${currentAttendanceDate}.png`
+                    : `Marmara_Monthly_Attendance_${currentAttendanceMonth}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
 
                 hideProgressModal();
-                showToast('تم تنزيل صورة كشف الغياب الشهري بنجاح!');
+                showToast(isDaily ? 'تم تنزيل صورة كشف الغياب اليومي بنجاح!' : 'تم تنزيل صورة كشف الغياب الشهري بنجاح!');
             } catch (e) {
                 scaler.style.transform = prevTransform;
                 box.style.height = prevHeight;
@@ -4399,28 +4901,53 @@ function doGet(e) {
         }
 
         function exportAttendanceExcel() {
-            const records = getAttendanceMonthRecords();
-            if (records.length === 0) {
-                showToast('لا توجد سجلات غياب للتصدير في هذا الشهر', 'info');
-                return;
+            const isDaily = attendanceViewMode === 'daily';
+            if (isDaily) {
+                const records = getDailyAttendanceRecords(currentAttendanceDate);
+                if (records.length === 0) {
+                    showToast('لا توجد سجلات غياب للتصدير في هذا اليوم', 'info');
+                    return;
+                }
+                const monthKey = currentAttendanceDate.slice(0, 7);
+                const aggMap = new Map(buildMonthlyAggregatedRecords(monthKey).map(a => [a.key, a.days]));
+                const rows = records.map((r, i) => ({
+                    'م': i + 1,
+                    'رقم الطالب': r.id || '',
+                    'اسم الطالب': r.name || '',
+                    'الشعبة / الصف': r.section || '',
+                    'التاريخ': currentAttendanceDate,
+                    'مجموع غيابه بالشهر': aggMap.get(getAttendanceStudentKey(r.id, r.name)) || 1
+                }));
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'DailyAttendance');
+                XLSX.writeFile(wb, `Marmara_Daily_Attendance_${currentAttendanceDate}.xlsx`);
+                showToast('تم تصدير كشف الغياب اليومي إلى Excel');
+            } else {
+                const records = buildMonthlyAggregatedRecords(currentAttendanceMonth);
+                if (records.length === 0) {
+                    showToast('لا توجد سجلات غياب للتصدير في هذا الشهر', 'info');
+                    return;
+                }
+                const rows = records.map((r, i) => ({
+                    'م': i + 1,
+                    'رقم الطالب': r.id || '',
+                    'اسم الطالب': r.name || '',
+                    'الشعبة / الصف': r.section || '',
+                    'عدد أيام الغياب': parseInt(r.days, 10) || 1,
+                    'تواريخ الغياب': (r.dates || []).join(' , '),
+                    'الشهر': currentAttendanceMonth
+                }));
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'MonthlyAttendance');
+                XLSX.writeFile(wb, `Marmara_Monthly_Attendance_${currentAttendanceMonth}.xlsx`);
+                showToast('تم تصدير سجل الغياب الشهري إلى Excel');
             }
-            const rows = records.map((r, i) => ({
-                'م': i + 1,
-                'رقم الطالب': r.id || '',
-                'اسم الطالب': r.name || '',
-                'الشعبة / الصف': r.section || '',
-                'عدد أيام الغياب': parseInt(r.days, 10) || 1,
-                'الشهر': currentAttendanceMonth
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-            XLSX.writeFile(wb, `Marmara_Attendance_${currentAttendanceMonth}.xlsx`);
-            showToast('تم تصدير سجل الغياب إلى ملف Excel');
         }
 
         /* =====================================================================
-           13. TAB 4: PORTAL & INCOMING LOST CARD REQUESTS
+           13. TAB 4: LOST CARD PORTAL LINK & INCOMING REQUESTS MANAGEMENT
            ===================================================================== */
         function buildPortalLink() {
             const base = window.location.href.split('?')[0];
@@ -4563,7 +5090,7 @@ function doGet(e) {
         }
 
         /* =====================================================================
-           14. PORTAL MODE LOGIC (?mode=portal)
+           14. PORTAL MODE LOGIC (?mode=portal) — NO CARD PREVIEW, CLEAR SENT SIGNAL
            ===================================================================== */
         function setPortalCardType(t) {
             portalCardType = t;
@@ -4571,21 +5098,19 @@ function doGet(e) {
                 const btn = document.getElementById(`pTypeBtn-${k}`);
                 if (!btn) return;
                 btn.className = k === t
-                    ? 'py-2.5 px-2 rounded-xl border-2 border-marmara-teal bg-marmara-softTeal text-marmara-navy font-extrabold text-xs'
-                    : 'py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-xs';
+                    ? 'py-2.5 px-2 rounded-xl border-2 border-marmara-teal bg-marmara-softTeal text-marmara-navy font-extrabold text-xs transition'
+                    : 'py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 font-extrabold text-xs transition';
             });
             document.getElementById('portalPhotoSection').classList.toggle('hidden', t === 'parent');
-            updatePortalPreview();
         }
 
         function setPortalGender(g) {
             portalGender = normalizeGender(g, 'male');
-            document.getElementById('pGenderMale').className = portalGender === 'male' ? 'py-2 rounded-lg text-xs font-extrabold bg-marmara-navy text-white' : 'py-2 rounded-lg text-xs font-extrabold text-slate-600';
-            document.getElementById('pGenderFemale').className = portalGender === 'female' ? 'py-2 rounded-lg text-xs font-extrabold bg-marmara-teal text-white' : 'py-2 rounded-lg text-xs font-extrabold text-slate-600';
+            document.getElementById('pGenderMale').className = portalGender === 'male' ? 'py-2 rounded-lg text-xs font-extrabold bg-marmara-navy text-white transition' : 'py-2 rounded-lg text-xs font-extrabold text-slate-600 transition';
+            document.getElementById('pGenderFemale').className = portalGender === 'female' ? 'py-2 rounded-lg text-xs font-extrabold bg-marmara-teal text-white transition' : 'py-2 rounded-lg text-xs font-extrabold text-slate-600 transition';
             if (!portalPhotoDataUrl) {
                 document.getElementById('portalPhotoPreviewImg').src = getDefaultPhotoByGender(portalGender);
             }
-            updatePortalPreview();
         }
 
         function handlePortalPhotoUpload(event) {
@@ -4594,25 +5119,9 @@ function doGet(e) {
             compressPhoto(file, 260, 312, url => {
                 portalPhotoDataUrl = url;
                 document.getElementById('portalPhotoPreviewImg').src = url;
-                updatePortalPreview();
+                showToast('تم إرفاق الصورة الشخصية بنجاح');
             });
             event.target.value = '';
-        }
-
-        function updatePortalPreview() {
-            const mount = document.getElementById('portalCardPreviewMount');
-            if (!mount) return;
-            const data = {
-                name: document.getElementById('portalNameInput').value.trim() || 'اسم الطالب الثلاثي',
-                id: toLatinDigits(document.getElementById('portalIdInput').value.trim()) || '1004',
-                grade: document.getElementById('portalGradeInput').value.trim() || settings.defaultGrade,
-                year: settings.academicYear,
-                gender: portalGender,
-                photo: portalPhotoDataUrl || getDefaultPhotoByGender(portalGender)
-            };
-            const previewType = portalCardType === 'parent' ? 'parent' : 'student';
-            mount.innerHTML = '';
-            mount.appendChild(buildCR80CardElement(previewType, 'front', data));
         }
 
         async function submitPortalRequest(event) {
@@ -4621,12 +5130,12 @@ function doGet(e) {
             const id = toLatinDigits(document.getElementById('portalIdInput').value.trim());
             const grade = document.getElementById('portalGradeInput').value.trim();
             if (!name || !id) {
-                showToast('يرجى إدخال الاسم ورقم الطالب', 'error');
+                showToast('يرجى إدخال الاسم الثلاثي ورقم الطالب', 'error');
                 return;
             }
             const btn = document.getElementById('portalSubmitBtn');
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الإرسال...';
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الطلب...';
 
             const payload = {
                 action: 'submitRequest',
@@ -4636,7 +5145,7 @@ function doGet(e) {
                 grade,
                 gender: portalGender,
                 cardType: portalCardType,
-                photo: portalPhotoDataUrl || ''
+                photo: portalCardType === 'parent' ? '' : (portalPhotoDataUrl || '')
             };
 
             localRequests.push(payload);
@@ -4656,20 +5165,31 @@ function doGet(e) {
 
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-paper-plane text-marmara-lightTeal"></i> إرسال الطلب للإدارة';
+
+            const typeLabels = { student: 'بطاقة طالب', parent: 'بطاقة ولي أمر', both: 'بطاقة طالب + بطاقة ولي أمر' };
             document.getElementById('portalFormCard').classList.add('hidden');
             document.getElementById('portalSuccessCard').classList.remove('hidden');
-            document.getElementById('portalSuccessText').textContent = `تم استلام طلبك يا ${name} (الرقم: ${id}) وإرساله إلى إدارة مؤسسة مرمرة التعليمية.`;
+            document.getElementById('portalSuccessText').textContent = 'تم استلام طلب بدل الفاقد وإرساله إلى إدارة مؤسسة مرمرة التعليمية بنجاح.';
+            document.getElementById('portalSuccessSummary').innerHTML = `
+                <div class="flex justify-between gap-2"><span class="text-slate-500 font-bold">اسم الطالب:</span><span class="font-extrabold text-marmara-navy">${escapeHtml(name)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500 font-bold">رقم الطالب (ID):</span><span class="font-mono font-black text-marmara-teal" dir="ltr">${escapeHtml(id)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500 font-bold">الصف الدراسي:</span><span class="font-bold text-slate-800">${escapeHtml(grade || '-')}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500 font-bold">نوع البطاقة:</span><span class="font-extrabold text-emerald-700">${typeLabels[portalCardType] || 'بطاقة طالب'}</span></div>
+            `;
+            showToast('تم إرسال الطلب بنجاح ✓', 'success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function resetPortalForm() {
             portalPhotoDataUrl = null;
-            document.getElementById('portalNameInput').value = '';
-            document.getElementById('portalIdInput').value = '';
-            document.getElementById('portalGradeInput').value = '';
+            const formEl = document.getElementById('portalRequestForm');
+            if (formEl) formEl.reset();
+            setPortalCardType('student');
+            setPortalGender('male');
             document.getElementById('portalPhotoPreviewImg').src = getDefaultPhotoByGender(portalGender);
             document.getElementById('portalSuccessCard').classList.add('hidden');
             document.getElementById('portalFormCard').classList.remove('hidden');
-            updatePortalPreview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         /* =====================================================================
@@ -4860,9 +5380,292 @@ function doGet(e) {
         });
 
         /* =====================================================================
-           17. INITIALIZATION
+           17. PWA INSTALLER & CUSTOM ID-CARD APP ICON GENERATOR
+           ===================================================================== */
+        let deferredInstallPrompt = null;
+        let generatedCardIcon512 = '';
+
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function createIdCardAppIconPng(size) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            const s = size / 512;
+
+            // 1. Executive Navy Rounded App Background
+            const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+            bgGrad.addColorStop(0, '#0A2342');
+            bgGrad.addColorStop(0.65, '#0F345C');
+            bgGrad.addColorStop(1, '#06162B');
+            drawRoundedRectPath(ctx, 0, 0, size, size, 108 * s);
+            ctx.fillStyle = bgGrad;
+            ctx.fill();
+
+            // Subtle Teal Glow
+            const glow = ctx.createRadialGradient(size * 0.82, size * 0.18, 10 * s, size * 0.82, size * 0.18, 250 * s);
+            glow.addColorStop(0, 'rgba(45, 212, 191, 0.34)');
+            glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, size, size);
+
+            // Outer subtle accent ring
+            drawRoundedRectPath(ctx, 14 * s, 14 * s, size - 28 * s, size - 28 * s, 96 * s);
+            ctx.strokeStyle = 'rgba(45, 212, 191, 0.35)';
+            ctx.lineWidth = 6 * s;
+            ctx.stroke();
+
+            // 2. White ID Card Body with Soft Shadow
+            const cx = 56 * s, cy = 114 * s, cw = 400 * s, ch = 284 * s, cr = 30 * s;
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+            ctx.shadowBlur = 28 * s;
+            ctx.shadowOffsetY = 14 * s;
+            drawRoundedRectPath(ctx, cx, cy, cw, ch, cr);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
+            ctx.restore();
+
+            // Clip inside the ID card
+            ctx.save();
+            drawRoundedRectPath(ctx, cx, cy, cw, ch, cr);
+            ctx.clip();
+
+            // Card Top Ribbon (Gold -> Teal)
+            const ribGrad = ctx.createLinearGradient(cx, cy, cx + cw, cy);
+            ribGrad.addColorStop(0, '#0D9488');
+            ribGrad.addColorStop(0.55, '#2DD4BF');
+            ribGrad.addColorStop(1, '#F59E0B');
+            ctx.fillStyle = ribGrad;
+            ctx.fillRect(cx, cy, cw, 14 * s);
+
+            // Card Header Band
+            ctx.fillStyle = '#0D9488';
+            ctx.fillRect(cx, cy + 14 * s, cw, 58 * s);
+
+            // Mini Gold Badge on Header Left
+            drawRoundedRectPath(ctx, cx + 24 * s, cy + 30 * s, 96 * s, 26 * s, 13 * s);
+            ctx.fillStyle = '#F59E0B';
+            ctx.fill();
+
+            // Mini White Title Line on Header Right
+            drawRoundedRectPath(ctx, cx + 206 * s, cy + 31 * s, 166 * s, 24 * s, 12 * s);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fill();
+
+            // Photo Frame on Left Side of Card
+            const px = cx + 28 * s, py = cy + 94 * s, pw = 104 * s, ph = 122 * s;
+            drawRoundedRectPath(ctx, px, py, pw, ph, 18 * s);
+            ctx.fillStyle = '#E2E8F0';
+            ctx.fill();
+            ctx.lineWidth = 6 * s;
+            ctx.strokeStyle = '#0D9488';
+            ctx.stroke();
+
+            // Avatar Silhouette inside Photo Frame
+            ctx.save();
+            drawRoundedRectPath(ctx, px + 3 * s, py + 3 * s, pw - 6 * s, ph - 6 * s, 15 * s);
+            ctx.clip();
+            ctx.fillStyle = '#0A2342';
+            ctx.beginPath();
+            ctx.arc(px + pw / 2, py + 44 * s, 23 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + pw / 2, py + 122 * s, 44 * s, Math.PI, 0, false);
+            ctx.fill();
+            ctx.restore();
+
+            // Student Text Lines (Right Side of Card)
+            drawRoundedRectPath(ctx, cx + 162 * s, cy + 104 * s, 206 * s, 26 * s, 13 * s);
+            ctx.fillStyle = '#0A2342';
+            ctx.fill();
+
+            drawRoundedRectPath(ctx, cx + 210 * s, cy + 146 * s, 158 * s, 18 * s, 9 * s);
+            ctx.fillStyle = '#0D9488';
+            ctx.fill();
+
+            drawRoundedRectPath(ctx, cx + 244 * s, cy + 180 * s, 124 * s, 16 * s, 8 * s);
+            ctx.fillStyle = '#94A3B8';
+            ctx.fill();
+
+            // Bottom Barcode Strip
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(cx, cy + 230 * s, cw, 54 * s);
+            ctx.fillStyle = '#E2E8F0';
+            ctx.fillRect(cx, cy + 230 * s, cw, 3 * s);
+
+            const bars = [6, 3, 9, 4, 3, 8, 4, 6, 3, 10, 4, 5, 3, 8, 4, 6, 9, 3, 5, 4, 8, 3, 6];
+            let bx = cx + 74 * s;
+            ctx.fillStyle = '#0A2342';
+            bars.forEach((bw, idx) => {
+                if (idx % 2 === 0) {
+                    ctx.fillRect(bx, cy + 241 * s, bw * 1.9 * s, 32 * s);
+                }
+                bx += (bw * 1.9 + 4.5) * s;
+            });
+
+            ctx.restore();
+            return c.toDataURL('image/png');
+        }
+
+        function initPwaInstallFeatures() {
+            try {
+                const icon192 = createIdCardAppIconPng(192);
+                const icon512 = createIdCardAppIconPng(512);
+                generatedCardIcon512 = icon512;
+
+                const appleLink = document.getElementById('appleTouchIconLink');
+                if (appleLink) appleLink.href = icon192;
+
+                const favLink = document.getElementById('faviconLink');
+                if (favLink) {
+                    favLink.type = 'image/png';
+                    favLink.href = icon192;
+                }
+
+                const previewImg = document.getElementById('installModalIconPreview');
+                if (previewImg) previewImg.src = icon512;
+
+                const startUrl = window.location.protocol === 'file:'
+                    ? './index.html'
+                    : window.location.href.split('?')[0];
+
+                const manifestObj = {
+                    name: 'بطاقات مرمرة وسجل الغياب',
+                    short_name: 'بطاقات مرمرة',
+                    description: 'النظام الموحّد لإصدار بطاقات الطلاب وأولياء الأمور وسجل الغياب الشهري - مؤسسة مرمرة التعليمية',
+                    start_url: startUrl,
+                    display: 'standalone',
+                    orientation: 'any',
+                    background_color: '#0A2342',
+                    theme_color: '#0A2342',
+                    dir: 'rtl',
+                    lang: 'ar',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwaManifestLink');
+                if (manifestLink) manifestLink.href = manifestUrl;
+            } catch (e) {
+                console.warn('PWA icon/manifest init warning:', e);
+            }
+
+            // Hide install button if already running as installed standalone app
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const installBtn = document.getElementById('btnInstallApp');
+            if (isStandalone && installBtn) {
+                installBtn.classList.add('hidden');
+            }
+
+            window.addEventListener('beforeinstallprompt', e => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                if (installBtn) {
+                    installBtn.classList.remove('hidden');
+                    installBtn.classList.add('ring-2', 'ring-white/60');
+                }
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                if (installBtn) installBtn.classList.add('hidden');
+                closeInstallPwaModal();
+                showToast('تم تثبيت تطبيق بطاقات مرمرة بأيقونة البطاقة بنجاح!');
+            });
+        }
+
+        async function handleInstallAppClick() {
+            if (deferredInstallPrompt) {
+                try {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast('جاري تثبيت التطبيق على جهازك بأيقونة البطاقة...');
+                    }
+                    deferredInstallPrompt = null;
+                    return;
+                } catch (e) {
+                    deferredInstallPrompt = null;
+                }
+            }
+            openInstallPwaModal();
+        }
+
+        function openInstallPwaModal() {
+            const body = document.getElementById('installModalBody');
+            const httpsNote = document.getElementById('installModalHttpsNote');
+            const previewImg = document.getElementById('installModalIconPreview');
+            if (previewImg && generatedCardIcon512) previewImg.src = generatedCardIcon512;
+
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /Android/i.test(ua);
+
+            if (isIOS) {
+                body.innerHTML = `
+                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق على الآيفون أو الآيباد (Safari):</p>
+                    <ol class="list-decimal list-inside space-y-2 font-medium bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                        <li>اضغط على زر <strong>المشاركة</strong> <i class="fa-solid fa-arrow-up-from-bracket text-marmara-teal mx-1"></i> أسفل الشاشة.</li>
+                        <li>مرّر للأسفل واختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</li>
+                        <li>اضغط <strong>«إضافة»</strong> وستظهر أيقونة البطاقة مباشرة على شاشتك.</li>
+                    </ol>
+                `;
+            } else if (isAndroid) {
+                body.innerHTML = `
+                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق على هاتف أندرويد (Chrome):</p>
+                    <ol class="list-decimal list-inside space-y-2 font-medium bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                        <li>اضغط على القائمة <strong>(⋮)</strong> أعلى يسار المتصفح.</li>
+                        <li>اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«الإضافة إلى الشاشة الرئيسية»</strong>.</li>
+                        <li>اضغط <strong>«تثبيت»</strong> لتظهر أيقونة البطاقة مثل أي تطبيق عادي.</li>
+                    </ol>
+                `;
+            } else {
+                body.innerHTML = `
+                    <p class="font-bold text-marmara-navy">لتثبيت التطبيق على الحاسوب (Chrome / Edge):</p>
+                    <ol class="list-decimal list-inside space-y-2 font-medium bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                        <li>اضغط على أيقونة <strong>التثبيت</strong> <i class="fa-solid fa-laptop-arrow-down text-marmara-teal mx-1"></i> الموجودة في شريط العنوان بالأعلى.</li>
+                        <li>أو من قائمة المتصفح اختر <strong>حفظ ومشاركة &larr; تثبيت الصفحة كتطبيق</strong>.</li>
+                        <li>سيُضاف التطبيق إلى سطح المكتب وشريط المهام بأيقونة البطاقة مباشرة.</li>
+                    </ol>
+                `;
+            }
+
+            if (httpsNote) {
+                httpsNote.classList.toggle('hidden', window.location.protocol === 'https:');
+            }
+
+            document.getElementById('installPwaModal').classList.remove('hidden');
+        }
+
+        function closeInstallPwaModal() {
+            const modal = document.getElementById('installPwaModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        /* =====================================================================
+           18. INITIALIZATION
            ===================================================================== */
         window.addEventListener('DOMContentLoaded', async () => {
+            initPwaInstallFeatures();
             const params = new URLSearchParams(window.location.search);
             isPortalMode = params.get('mode') === 'portal';
             portalApiUrl = params.get('api') ? decodeURIComponent(params.get('api')) : '';
@@ -4884,10 +5687,11 @@ function doGet(e) {
 
             if (isPortalMode) {
                 document.getElementById('adminNavBar').classList.add('hidden');
+                const installBtnEl = document.getElementById('btnInstallApp');
+                if (installBtnEl) installBtnEl.classList.add('hidden');
                 document.getElementById('adminMainWorkspace').classList.add('hidden');
                 document.getElementById('portalMainView').classList.remove('hidden');
                 document.getElementById('headerBrandSub').textContent = 'بوابة طلب بطاقة بدل فاقد';
-                updatePortalPreview();
             } else {
                 setIssueCardType('student');
                 syncCurrentIssueIdFromDB(false);
