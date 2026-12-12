@@ -4613,7 +4613,7 @@ function doGet(e) {
                                 class="w-full text-center font-bold text-slate-700 bg-transparent focus:bg-marmara-softTeal rounded px-1 py-0.5 focus:outline-none">
                         </td>
                         <td class="border-2 border-slate-800 px-2 py-1.5 text-center">
-                            <span class="inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${totalDays} ${totalDays === 1 ? 'يوم' : 'أيام'}</span>
+                            <span class="att-count-pill inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${totalDays} ${totalDays === 1 ? 'يوم' : 'أيام'}</span>
                         </td>
                         <td class="border-2 border-slate-800 px-1.5 py-1.5 text-center export-hide-col">
                             <button type="button" onclick="deleteAttendanceRow(${idx})" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash-can"></i></button>
@@ -4662,7 +4662,7 @@ function doGet(e) {
                         <td class="border-2 border-slate-800 px-2 py-2 text-center">
                             <div class="inline-flex items-center gap-1">
                                 <button type="button" onclick="adjustMonthlyManualCount('${escapeHtml(st.key)}', -1)" class="export-hide-col w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs">-</button>
-                                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${count}</span>
+                                <span class="att-count-pill px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${count}</span>
                                 <button type="button" onclick="adjustMonthlyManualCount('${escapeHtml(st.key)}', 1)" class="export-hide-col w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs">+</button>
                             </div>
                         </td>
@@ -4720,18 +4720,85 @@ function doGet(e) {
 
         async function downloadAttendanceSheetImage() {
             const doc = document.getElementById('attendanceExportDoc');
-            const inner = document.getElementById('attendanceSheetScaleInner');
             if (!doc || typeof html2canvas === 'undefined') return;
 
             showToast('جاري تصدير كشف الغياب كصورة عالية الدقة...', 'info');
-            const prevTransform = inner.style.transform;
-            inner.style.transform = 'scale(1)';
-            doc.querySelectorAll('.export-hide-col').forEach(el => el.style.display = 'none');
+
+            // Create a clean offscreen clone at exact 1:1 scale so html2canvas renders RTL text cleanly
+            const exportStage = document.createElement('div');
+            exportStage.style.position = 'fixed';
+            exportStage.style.left = '-10000px';
+            exportStage.style.top = '0';
+            exportStage.style.width = '780px';
+            exportStage.style.background = '#FFFFFF';
+            exportStage.style.zIndex = '-1';
+            exportStage.setAttribute('dir', 'rtl');
+
+            const clone = doc.cloneNode(true);
+            clone.style.width = '780px';
+            clone.style.margin = '0';
+            clone.style.boxShadow = 'none';
+
+            // 1. Replace every <input> with a plain <div> holding its live value (fixes html2canvas RTL input text clipping)
+            const liveInputs = Array.from(doc.querySelectorAll('input'));
+            const cloneInputs = Array.from(clone.querySelectorAll('input'));
+            cloneInputs.forEach((cInp, idx) => {
+                const liveVal = liveInputs[idx] ? liveInputs[idx].value : (cInp.value || '');
+                const div = document.createElement('div');
+                div.textContent = liveVal;
+                div.className = cInp.className
+                    .replace(/bg-transparent/g, '')
+                    .replace(/focus:[^\s]+/g, '')
+                    .trim();
+                if (cInp.getAttribute('dir')) {
+                    div.setAttribute('dir', cInp.getAttribute('dir'));
+                }
+                div.style.display = 'block';
+                div.style.width = '100%';
+                div.style.minHeight = '24px';
+                div.style.lineHeight = '1.7';
+                div.style.padding = '2px 4px 6px 4px';
+                div.style.overflow = 'visible';
+                div.style.whiteSpace = 'normal';
+                div.style.wordBreak = 'break-word';
+                cInp.replaceWith(div);
+            });
+
+            // 2. Remove action/delete columns completely from the exported sheet
+            clone.querySelectorAll('.export-hide-col').forEach(el => el.remove());
+
+            // 3. Fix vertical alignment for table headers, cells, and rounded day-count pills in html2canvas
+            clone.querySelectorAll('th, td').forEach(cell => {
+                cell.style.verticalAlign = 'middle';
+                cell.style.lineHeight = '1.65';
+                cell.style.paddingTop = '7px';
+                cell.style.paddingBottom = '10px';
+            });
+            clone.querySelectorAll('.att-count-pill').forEach(pill => {
+                pill.style.display = 'inline-block';
+                pill.style.lineHeight = '1.3';
+                pill.style.paddingTop = '2px';
+                pill.style.paddingBottom = '8px';
+                pill.style.paddingLeft = '12px';
+                pill.style.paddingRight = '12px';
+                pill.style.verticalAlign = 'middle';
+            });
+
+            exportStage.appendChild(clone);
+            document.body.appendChild(exportStage);
 
             try {
-                await new Promise(r => setTimeout(r, 60));
-                const canvas = await html2canvas(doc, {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                await waitForImagesLoaded(clone);
+                await new Promise(r => setTimeout(r, 80));
+
+                const canvas = await html2canvas(clone, {
                     scale: 2,
+                    width: 780,
+                    scrollX: 0,
+                    scrollY: 0,
                     backgroundColor: '#FFFFFF',
                     useCORS: true,
                     logging: false
@@ -4743,11 +4810,10 @@ function doGet(e) {
                 link.click();
                 showToast('تم تنزيل صورة كشف الغياب بنجاح ✓');
             } catch (e) {
+                console.error('Attendance PNG export error:', e);
                 showToast('تعذر تصدير الصورة', 'error');
             } finally {
-                doc.querySelectorAll('.export-hide-col').forEach(el => el.style.display = '');
-                inner.style.transform = prevTransform;
-                fitAttendanceSheetToViewport();
+                exportStage.remove();
             }
         }
 
