@@ -1464,8 +1464,8 @@ function doGet(e) {
     </div>
 
     <!-- ==================== CLOUD RECOVERY MODAL (RESTORE FROM GOOGLE SHEETS) ==================== -->
-    <div id="cloudRecoveryModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div id="cloudRecoveryModal" style="display:none;" class="no-print hidden fixed inset-0 z-[9999] bg-marmara-darkNavy/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg">
@@ -1619,6 +1619,7 @@ function doGet(e) {
         let cloudPushTimer = null;
         let lastKnownCloudRevision = localStorage.getItem('marmara_cloud_rev') || '';
         let isApplyingRemoteSync = false;
+        let isCloudSyncPaused = false;
         let userExplicitlyClearedQueue = false;
         let recoveryCacheData = null;
 
@@ -1730,6 +1731,14 @@ function doGet(e) {
         function openMarmaraIDB() {
             return new Promise(resolve => {
                 if (!window.indexedDB) return resolve(null);
+                let settled = false;
+                const done = val => {
+                    if (settled) return;
+                    settled = true;
+                    resolve(val);
+                };
+                // Safety timeout prevents IndexedDB locks from freezing modals or boot
+                const timer = setTimeout(() => done(null), 2000);
                 try {
                     const req = indexedDB.open('MarmaraUnifiedDB_v1', 1);
                     req.onupgradeneeded = e => {
@@ -1738,10 +1747,12 @@ function doGet(e) {
                             db.createObjectStore('kv');
                         }
                     };
-                    req.onsuccess = () => resolve(req.result);
-                    req.onerror = () => resolve(null);
+                    req.onsuccess = () => { clearTimeout(timer); done(req.result); };
+                    req.onerror = () => { clearTimeout(timer); done(null); };
+                    req.onblocked = () => { clearTimeout(timer); done(null); };
                 } catch (e) {
-                    resolve(null);
+                    clearTimeout(timer);
+                    done(null);
                 }
             });
         }
@@ -5087,7 +5098,7 @@ function doGet(e) {
         }
 
         function scheduleCloudPush() {
-            if (isApplyingRemoteSync || isPortalMode) return;
+            if (isApplyingRemoteSync || isCloudSyncPaused || isPortalMode) return;
             const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
             if (!targetUrl) return;
             setCloudSyncBadge('syncing', 'جاري الحفظ...');
@@ -5095,6 +5106,27 @@ function doGet(e) {
             cloudPushTimer = setTimeout(() => {
                 pushWorkspaceToCloud(true);
             }, 900);
+        }
+
+        async function fetchJsonWithTimeout(url, timeoutMs = 15000) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+            try {
+                const res = await fetch(url, {
+                    method: 'GET',
+                    redirect: 'follow',
+                    signal: controller ? controller.signal : undefined
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const text = await res.text();
+                try {
+                    return JSON.parse(text);
+                } catch (parseErr) {
+                    throw new Error('استجابة غير صالحة من Google Apps Script (تأكد من صلاحية النشر Anyone)');
+                }
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
         }
 
         async function pushWorkspaceToCloud(silent = true) {
@@ -5105,8 +5137,7 @@ function doGet(e) {
             if (printQueue.length === 0 && !userExplicitlyClearedQueue) {
                 try {
                     const sepCheck = targetUrl.includes('?') ? '&' : '?';
-                    const checkRes = await fetch(`${targetUrl}${sepCheck}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
-                    const checkData = await checkRes.json();
+                    const checkData = await fetchJsonWithTimeout(`${targetUrl}${sepCheck}type=workspace&_t=${Date.now()}`, 12000);
                     if (checkData && checkData.workspace && Array.isArray(checkData.workspace.printQueue) && checkData.workspace.printQueue.length > 0) {
                         applyRemoteWorkspace(checkData.workspace, checkData.revision, silent);
                         return true;
@@ -5128,13 +5159,11 @@ function doGet(e) {
                     })
                 });
 
-                // Poll up to 4 times (1.5s, 3s, 4.5s, 6s) so cold-start Google Sheets never falsely fails
                 const sep = targetUrl.includes('?') ? '&' : '?';
                 for (let attempt = 1; attempt <= 4; attempt++) {
                     await new Promise(r => setTimeout(r, 1500));
                     try {
-                        const verifyRes = await fetch(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
-                        const verifyData = await verifyRes.json();
+                        const verifyData = await fetchJsonWithTimeout(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, 12000);
                         if (verifyData && String(verifyData.revision) === rev) {
                             userExplicitlyClearedQueue = false;
                             lastKnownCloudRevision = rev;
@@ -5244,6 +5273,7 @@ function doGet(e) {
         }
 
         async function pullRequestsFromGoogleSheets(silent = false) {
+            if (isCloudSyncPaused && silent) return;
             const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
             if (!targetUrl) {
                 if (!silent) showToast('يرجى حفظ رابط Google Apps Script في الإعدادات أولاً', 'error');
@@ -5255,8 +5285,7 @@ function doGet(e) {
             }
             try {
                 const sep = targetUrl.includes('?') ? '&' : '?';
-                const res = await fetch(`${targetUrl}${sep}type=all&_t=${Date.now()}`, { cache: 'no-store' });
-                const data = await res.json();
+                const data = await fetchJsonWithTimeout(`${targetUrl}${sep}type=all&_t=${Date.now()}`, 18000);
                 if (data && data.status === 'ok') {
                     if (typeof data.workspace === 'undefined') {
                         setCloudSyncBadge('error', 'حدّث نشر السكربت', 'تحذير: السكربت المنشور في Google Apps Script قديم ولا يدعم مزامنة الطابور. يرجى نسخ Code.gs الجديد وعمل Deploy > Manage deployments > تعديل > New version > Deploy.');
@@ -5316,11 +5345,22 @@ function doGet(e) {
         /* =====================================================================
            13B. CLOUD & BACKUP RECOVERY (RESTORE LOST QUEUE / REQUESTS)
            ===================================================================== */
+        function normalizeCardTypeValue(val) {
+            const s = String(val || '').trim().toLowerCase();
+            if (s === 'both' || s.includes('الاثنتين') || s.includes('معا') || s.includes('معاً')) return 'both';
+            if (s === 'parent' || s.includes('ولي') || s.includes('متابع')) return 'parent';
+            return 'student';
+        }
+
         async function openCloudRecoveryModal() {
             const modal = document.getElementById('cloudRecoveryModal');
             const body = document.getElementById('cloudRecoveryBody');
-            if (!modal || !body) return;
+            if (!modal || !body) {
+                showToast('تعذر فتح نافذة الاستعادة — حدّث الصفحة (Ctrl+F5)', 'error');
+                return;
+            }
             modal.classList.remove('hidden');
+            modal.style.display = 'flex';
             body.innerHTML = `
                 <div class="p-6 text-center text-slate-500 font-bold">
                     <i class="fa-solid fa-spinner fa-spin text-sky-600 text-xl mb-2 block"></i>
@@ -5328,113 +5368,209 @@ function doGet(e) {
                 </div>
             `;
 
-            const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
-            const localBackup = await idbLoadKey('printQueueBackup');
-            const localBackupCount = Array.isArray(localBackup) ? localBackup.length : 0;
+            try {
+                const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
+                const localBackup = await idbLoadKey('printQueueBackup');
+                const localBackupArr = Array.isArray(localBackup) ? localBackup : [];
 
-            let cloudRequests = [];
-            let cloudQueue = [];
-            let fetchError = false;
+                let cloudRequests = [];
+                let cloudQueue = [];
+                let cloudStudents = [];
+                let fetchErrorMsg = '';
 
-            if (targetUrl) {
-                try {
+                if (targetUrl) {
                     const sep = targetUrl.includes('?') ? '&' : '?';
-                    const res = await fetch(`${targetUrl}${sep}type=all&_t=${Date.now()}`, { cache: 'no-store' });
-                    const data = await res.json();
-                    if (data && data.status === 'ok') {
-                        if (Array.isArray(data.requests)) cloudRequests = data.requests;
-                        if (data.workspace && Array.isArray(data.workspace.printQueue)) cloudQueue = data.workspace.printQueue;
+                    // 1. Try lightweight separate fetches first so huge payloads never block recovery
+                    try {
+                        const reqData = await fetchJsonWithTimeout(`${targetUrl}${sep}type=requests&_t=${Date.now()}`, 18000);
+                        if (reqData && Array.isArray(reqData.requests)) {
+                            cloudRequests = reqData.requests;
+                        }
+                    } catch (errReq) {
+                        fetchErrorMsg = errReq.message || 'تعذر قراءة ورقة الطلبات';
                     }
-                } catch (e) {
-                    fetchError = true;
+
+                    try {
+                        const wsData = await fetchJsonWithTimeout(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, 18000);
+                        if (wsData && wsData.workspace && Array.isArray(wsData.workspace.printQueue)) {
+                            cloudQueue = wsData.workspace.printQueue;
+                        }
+                    } catch (errWs) {
+                        if (!fetchErrorMsg) fetchErrorMsg = errWs.message || '';
+                    }
+
+                    try {
+                        const stuData = await fetchJsonWithTimeout(`${targetUrl}${sep}type=students&_t=${Date.now()}`, 18000);
+                        if (stuData && Array.isArray(stuData.students)) {
+                            cloudStudents = stuData.students;
+                        }
+                    } catch (errStu) {}
+
+                    // Clear error banner if at least one cloud source loaded data
+                    if (cloudRequests.length > 0 || cloudQueue.length > 0 || cloudStudents.length > 0) {
+                        fetchErrorMsg = '';
+                    }
+                } else {
+                    fetchErrorMsg = 'لا يوجد رابط Google Apps Script محفوظ.';
                 }
+
+                recoveryCacheData = {
+                    cloudRequests,
+                    cloudQueue,
+                    cloudStudents,
+                    localBackup: localBackupArr
+                };
+
+                body.innerHTML = `
+                    ${fetchErrorMsg ? `
+                        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold flex items-center justify-between gap-2">
+                            <span>تعذر الاتصال الكامل بـ Google Sheets: ${escapeHtml(fetchErrorMsg)}</span>
+                            <button type="button" onclick="openCloudRecoveryModal()" class="px-2.5 py-1 bg-red-600 text-white rounded-lg text-[10px] shrink-0">إعادة المحاولة</button>
+                        </div>
+                    ` : ''}
+
+                    <!-- Source 1: Google Sheets Requests Tab (All Submitted Requests) -->
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                                <i class="fa-solid fa-table-list text-sky-600"></i>
+                                <span>ورقة الطلبات في Google Sheets (Requests)</span>
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white font-mono font-extrabold text-[11px]">${cloudRequests.length} طلب</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600">تحتوي على جميع طلبات بدل الفاقد المسجلة في جوجل شيت (بما فيها الطلبات المنقولة أو المخفية سابقاً).</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            <button type="button" ${cloudRequests.length === 0 ? 'disabled' : ''} onclick="restoreAllSheetRequestsToQueue()" class="py-2.5 px-3 bg-marmara-teal hover:bg-marmara-tealDark disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-layer-group"></i> استعادة الكل مباشرة للطابور
+                            </button>
+                            <button type="button" ${cloudRequests.length === 0 ? 'disabled' : ''} onclick="restoreAllSheetRequestsToInbox()" class="py-2.5 px-3 bg-marmara-navy hover:bg-marmara-darkNavy disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-inbox text-marmara-lightTeal"></i> إظهارها في «بدل الفاقد» للاختيار
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Source 2: Google Sheets Cloud Queue (AppSyncState) -->
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud text-emerald-600"></i>
+                                <span>طابور الطباعة السحابي (AppSyncState)</span>
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-mono font-extrabold text-[11px]">${cloudQueue.length} بطاقة</span>
+                        </div>
+                        <button type="button" ${cloudQueue.length === 0 ? 'disabled' : ''} onclick="restoreCloudQueueIgnoringDeletes()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> استعادة بطاقات الطابور السحابي
+                        </button>
+                    </div>
+
+                    <!-- Source 3: Google Sheets StudentsDB -->
+                    ${cloudStudents.length > 0 ? `
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                                <i class="fa-solid fa-users text-amber-600"></i>
+                                <span>ورقة قاعدة الطلاب في Google Sheets (StudentsDB)</span>
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-600 text-white font-mono font-extrabold text-[11px]">${cloudStudents.length} طالب</span>
+                        </div>
+                        <button type="button" onclick="restoreCloudStudentsToQueue()" class="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold text-[11px] transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-layer-group"></i> استعادة طلاب StudentsDB إلى الطابور
+                        </button>
+                    </div>
+                    ` : ''}
+
+                    <!-- Source 4: Local IndexedDB Snapshot Backup -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                                <i class="fa-solid fa-hard-drive text-slate-600"></i>
+                                <span>النسخة الاحتياطية المحلية على هذا الجهاز</span>
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-white font-mono font-extrabold text-[11px]">${localBackupArr.length} بطاقة</span>
+                        </div>
+                        <button type="button" ${localBackupArr.length === 0 ? 'disabled' : ''} onclick="restoreLocalBackupQueue()" class="w-full py-2 px-3 bg-slate-700 hover:bg-slate-800 disabled:opacity-40 text-white rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-clock-rotate-left"></i> استعادة النسخة الاحتياطية المحلية
+                        </button>
+                    </div>
+
+                    <!-- Source 5: Direct File Import from Google Sheets (Excel / CSV Fallback) -->
+                    <div class="bg-white border-2 border-dashed border-emerald-300 rounded-2xl p-3.5 space-y-2">
+                        <div class="font-extrabold text-marmara-navy flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                            <span>استعادة فورية من ملف Google Sheets (Excel / CSV)</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">في حال رغبت برفع ملف Google Sheets مباشرة (من File &gt; Download &gt; Excel)، اختره هنا وسيتم إرجاع كل البطاقات للطابور فوراً.</p>
+                        <input type="file" id="recoveryExcelFileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleRecoveryExcelUpload(event)">
+                        <button type="button" onclick="document.getElementById('recoveryExcelFileInput').click()" class="w-full py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-extrabold text-[11px] transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-upload"></i> اختيار ملف Excel/CSV من الجهاز
+                        </button>
+                    </div>
+                `;
+            } catch (fatalErr) {
+                body.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 font-bold text-center space-y-2">
+                        <p>حدث خطأ غير متوقع أثناء فحص البيانات: ${escapeHtml(fatalErr.message || String(fatalErr))}</p>
+                        <button type="button" onclick="openCloudRecoveryModal()" class="py-1.5 px-4 bg-red-600 text-white rounded-xl text-xs">إعادة المحاولة</button>
+                    </div>
+                `;
             }
-
-            recoveryCacheData = { cloudRequests, cloudQueue, localBackup: Array.isArray(localBackup) ? localBackup : [] };
-
-            body.innerHTML = `
-                ${fetchError ? '<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold">تعذر الاتصال بـ Google Sheets حالياً — تحقق من الإنترنت وحاول مجدداً.</div>' : ''}
-
-                <!-- Source 1: Google Sheets Requests Tab (All Submitted Requests) -->
-                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-black text-marmara-navy flex items-center gap-1.5">
-                            <i class="fa-solid fa-table-list text-sky-600"></i>
-                            <span>ورقة الطلبات في Google Sheets (Requests)</span>
-                        </span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white font-mono font-extrabold text-[11px]">${cloudRequests.length} طلب</span>
-                    </div>
-                    <p class="text-[11px] text-slate-600">تحتوي على جميع الطلبات المسجلة في ملف جوجل شيت (بما فيها الطلبات المخفية أو المحذوفة سابقاً).</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        <button type="button" ${cloudRequests.length === 0 ? 'disabled' : ''} onclick="restoreAllSheetRequestsToQueue()" class="py-2.5 px-3 bg-marmara-teal hover:bg-marmara-tealDark disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-layer-group"></i> استعادة الكل مباشرة للطابور
-                        </button>
-                        <button type="button" ${cloudRequests.length === 0 ? 'disabled' : ''} onclick="restoreAllSheetRequestsToInbox()" class="py-2.5 px-3 bg-marmara-navy hover:bg-marmara-darkNavy disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-inbox text-marmara-lightTeal"></i> إظهارها في «بدل الفاقد» للاختيار
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Source 2: Google Sheets Cloud Queue (AppSyncState) -->
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-black text-marmara-navy flex items-center gap-1.5">
-                            <i class="fa-solid fa-cloud text-emerald-600"></i>
-                            <span>طابور الطباعة السحابي (AppSyncState)</span>
-                        </span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-mono font-extrabold text-[11px]">${cloudQueue.length} بطاقة</span>
-                    </div>
-                    <button type="button" ${cloudQueue.length === 0 ? 'disabled' : ''} onclick="restoreCloudQueueIgnoringDeletes()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-rotate-left"></i> استعادة بطاقات الطابور السحابي
-                    </button>
-                </div>
-
-                <!-- Source 3: Local IndexedDB Snapshot Backup -->
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-black text-marmara-navy flex items-center gap-1.5">
-                            <i class="fa-solid fa-hard-drive text-slate-600"></i>
-                            <span>النسخة الاحتياطية المحلية على هذا الجهاز</span>
-                        </span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-white font-mono font-extrabold text-[11px]">${localBackupCount} بطاقة</span>
-                    </div>
-                    <button type="button" ${localBackupCount === 0 ? 'disabled' : ''} onclick="restoreLocalBackupQueue()" class="w-full py-2 px-3 bg-slate-700 hover:bg-slate-800 disabled:opacity-40 text-white rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-clock-rotate-left"></i> استعادة النسخة الاحتياطية المحلية
-                    </button>
-                </div>
-            `;
         }
 
         function closeCloudRecoveryModal() {
             const modal = document.getElementById('cloudRecoveryModal');
-            if (modal) modal.classList.add('hidden');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.style.display = 'none';
+            }
         }
 
-        function restoreAllSheetRequestsToQueue() {
-            if (!recoveryCacheData || !recoveryCacheData.cloudRequests.length) return;
+        async function finalizeRestoredQueueAndPush(msg) {
+            isCloudSyncPaused = true;
+            try {
+                deletedQueueUids = [];
+                saveJSON('marmara_deleted_queue_uids', []);
+                userExplicitlyClearedQueue = false;
+                persistPrintQueueStorage(printQueue);
+                renderQueueUI();
+                closeCloudRecoveryModal();
+                switchTab('issue');
+                showToast(msg);
+                await pushWorkspaceToCloud(true);
+            } finally {
+                isCloudSyncPaused = false;
+            }
+        }
+
+        async function restoreAllSheetRequestsToQueue() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudRequests.length) {
+                showToast('لا توجد طلبات للاستعادة في ورقة Requests', 'info');
+                return;
+            }
             const reqs = recoveryCacheData.cloudRequests;
             let addedCards = 0;
             const existingSigs = new Set(printQueue.map(q => `${q.cardType}::${normalizeId(q.id)}::${String(q.name || '').trim()}`));
 
             reqs.forEach((req, idx) => {
-                const dbMatch = findStudentRecordById(req.id);
+                const rawId = toLatinDigits(req.id || '');
+                const dbMatch = rawId ? findStudentRecordById(rawId) : null;
                 const g = normalizeGender(req.gender || (dbMatch && dbMatch.gender), 'male');
-                const types = req.cardType === 'both' ? ['student', 'parent'] : [req.cardType || 'student'];
+                const normalizedType = normalizeCardTypeValue(req.cardType);
+                const types = normalizedType === 'both' ? ['student', 'parent'] : [normalizedType];
+
                 types.forEach((ct, i) => {
-                    const cleanId = toLatinDigits(req.id);
-                    const cleanName = req.name || (dbMatch && dbMatch.name) || 'بدون اسم';
-                    const sig = `${ct}::${normalizeId(cleanId)}::${cleanName.trim()}`;
+                    const cleanName = String(req.name || (dbMatch && dbMatch.name) || 'بدون اسم').trim();
+                    const sig = `${ct}::${normalizeId(rawId)}::${cleanName}`;
                     if (existingSigs.has(sig)) return;
                     existingSigs.add(sig);
                     printQueue.push({
                         uid: 'rec_' + Date.now() + '_' + idx + '_' + i,
                         cardType: ct,
-                        id: cleanId,
+                        id: rawId || String(idx + 1),
                         name: cleanName,
-                        grade: req.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade,
+                        grade: String(req.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade).trim(),
                         year: settings.academicYear,
                         gender: g,
-                        photo: req.photo || getDefaultPhotoByGender(g),
+                        photo: (req.photo && String(req.photo).startsWith('data:image')) ? String(req.photo) : getDefaultPhotoByGender(g),
                         qrImg: ct === 'parent' ? ((dbMatch && dbMatch.qrImg) || '') : '',
                         qrLink: ct === 'parent' ? ((dbMatch && dbMatch.qrLink) || '') : '',
                         selected: true
@@ -5443,47 +5579,118 @@ function doGet(e) {
                 });
             });
 
-            deletedQueueUids = [];
-            saveJSON('marmara_deleted_queue_uids', []);
-            saveQueue();
-            closeCloudRecoveryModal();
-            switchTab('issue');
-            showToast(`تمت استعادة ${addedCards} بطاقة من Google Sheets إلى طابور الطباعة بنجاح ✓`);
+            await finalizeRestoredQueueAndPush(
+                addedCards > 0
+                    ? `تمت استعادة ${addedCards} بطاقة من Google Sheets إلى طابور الطباعة بنجاح ✓`
+                    : `جميع البطاقات (${printQueue.length}) موجودة بالفعل في الطابور ✓`
+            );
         }
 
-        function restoreAllSheetRequestsToInbox() {
-            if (!recoveryCacheData || !recoveryCacheData.cloudRequests.length) return;
-            dismissedRequestIds = [];
-            saveJSON('marmara_dismissed_req_ids', []);
-            localRequests = [...recoveryCacheData.cloudRequests].reverse();
-            saveJSON('marmara_unified_requests', localRequests);
-            renderRequestsTable();
-            scheduleCloudPush();
-            closeCloudRecoveryModal();
-            switchTab('requests');
-            showToast(`تمت استعادة ${localRequests.length} طلب إلى قائمة «بوابة بدل الفاقد» للاختيار ✓`);
+        async function restoreAllSheetRequestsToInbox() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudRequests.length) {
+                showToast('لا توجد طلبات للاستعادة', 'info');
+                return;
+            }
+            isCloudSyncPaused = true;
+            try {
+                dismissedRequestIds = [];
+                saveJSON('marmara_dismissed_req_ids', []);
+                localRequests = [...recoveryCacheData.cloudRequests].reverse();
+                saveJSON('marmara_unified_requests', localRequests);
+                renderRequestsTable();
+                closeCloudRecoveryModal();
+                switchTab('requests');
+                showToast(`تمت استعادة ${localRequests.length} طلب إلى قائمة «بوابة بدل الفاقد» للاختيار ✓`);
+                await pushWorkspaceToCloud(true);
+            } finally {
+                isCloudSyncPaused = false;
+            }
         }
 
-        function restoreCloudQueueIgnoringDeletes() {
-            if (!recoveryCacheData || !recoveryCacheData.cloudQueue.length) return;
-            deletedQueueUids = [];
-            saveJSON('marmara_deleted_queue_uids', []);
+        async function restoreCloudQueueIgnoringDeletes() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudQueue.length) {
+                showToast('الطابور السحابي فارغ حالياً', 'info');
+                return;
+            }
             printQueue = mergePrintQueues(printQueue, recoveryCacheData.cloudQueue, new Set());
-            saveQueue();
-            closeCloudRecoveryModal();
-            switchTab('issue');
-            showToast(`تمت استعادة ${printQueue.length} بطاقة من الطابور السحابي بنجاح ✓`);
+            await finalizeRestoredQueueAndPush(`تمت استعادة ${printQueue.length} بطاقة من الطابور السحابي بنجاح ✓`);
         }
 
-        function restoreLocalBackupQueue() {
-            if (!recoveryCacheData || !recoveryCacheData.localBackup.length) return;
-            deletedQueueUids = [];
-            saveJSON('marmara_deleted_queue_uids', []);
+        async function restoreCloudStudentsToQueue() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudStudents.length) return;
+            let added = 0;
+            const existingSigs = new Set(printQueue.map(q => `${q.cardType}::${normalizeId(q.id)}::${String(q.name || '').trim()}`));
+            recoveryCacheData.cloudStudents.forEach((st, idx) => {
+                const rawId = toLatinDigits(st.id || '');
+                const cleanName = String(st.name || 'بدون اسم').trim();
+                const g = normalizeGender(st.gender, 'male');
+                const dbMatch = rawId ? findStudentRecordById(rawId) : null;
+                const sig = `student::${normalizeId(rawId)}::${cleanName}`;
+                if (existingSigs.has(sig)) return;
+                existingSigs.add(sig);
+                printQueue.push({
+                    uid: 'recst_' + Date.now() + '_' + idx,
+                    cardType: 'student',
+                    id: rawId || String(idx + 1),
+                    name: cleanName,
+                    grade: String(st.grade || settings.defaultGrade).trim(),
+                    year: settings.academicYear,
+                    gender: g,
+                    photo: getDefaultPhotoByGender(g),
+                    qrImg: (dbMatch && dbMatch.qrImg) || '',
+                    qrLink: String(st.qrLink || (dbMatch && dbMatch.qrLink) || '').trim(),
+                    selected: true
+                });
+                added++;
+            });
+            await finalizeRestoredQueueAndPush(`تمت استعادة ${added} بطاقة من StudentsDB إلى الطابور بنجاح ✓`);
+        }
+
+        async function restoreLocalBackupQueue() {
+            if (!recoveryCacheData || !recoveryCacheData.localBackup.length) {
+                showToast('لا توجد نسخة احتياطية محلية محفوظة', 'info');
+                return;
+            }
             printQueue = mergePrintQueues(printQueue, recoveryCacheData.localBackup, new Set());
-            saveQueue();
-            closeCloudRecoveryModal();
-            switchTab('issue');
-            showToast(`تمت استعادة ${printQueue.length} بطاقة من النسخة الاحتياطية المحلية ✓`);
+            await finalizeRestoredQueueAndPush(`تمت استعادة ${printQueue.length} بطاقة من النسخة الاحتياطية المحلية ✓`);
+        }
+
+        function handleRecoveryExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            parseExcelFile(file, async rows => {
+                if (!rows.length) {
+                    showToast('الملف فارغ أو غير صالح', 'error');
+                    return;
+                }
+                let added = 0;
+                const existingSigs = new Set(printQueue.map(q => `${q.cardType}::${normalizeId(q.id)}::${String(q.name || '').trim()}`));
+                rows.forEach((r, idx) => {
+                    const rawId = toLatinDigits(r.id || '');
+                    const dbMatch = rawId ? findStudentRecordById(rawId) : null;
+                    const cleanName = String(r.name || (dbMatch && dbMatch.name) || 'بدون اسم').trim();
+                    const g = normalizeGender(r.gender || (dbMatch && dbMatch.gender), 'male');
+                    const sig = `student::${normalizeId(rawId)}::${cleanName}`;
+                    if (existingSigs.has(sig)) return;
+                    existingSigs.add(sig);
+                    printQueue.push({
+                        uid: 'recxls_' + Date.now() + '_' + idx,
+                        cardType: 'student',
+                        id: rawId || String(1000 + idx),
+                        name: cleanName,
+                        grade: String(r.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade).trim(),
+                        year: settings.academicYear,
+                        gender: g,
+                        photo: getDefaultPhotoByGender(g),
+                        qrImg: (dbMatch && dbMatch.qrImg) || '',
+                        qrLink: String(r.qrLink || (dbMatch && dbMatch.qrLink) || '').trim(),
+                        selected: true
+                    });
+                    added++;
+                });
+                await finalizeRestoredQueueAndPush(`تمت استعادة ${added} بطاقة من ملف Google Sheets إلى الطابور بنجاح ✓`);
+            });
+            event.target.value = '';
         }
 
         function startAutoRequestPolling() {
