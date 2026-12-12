@@ -605,6 +605,10 @@
                         <i class="fa-solid fa-arrows-rotate"></i> مزامنة الطابور بين الأجهزة
                     </button>
 
+                    <button type="button" onclick="openCloudRecoveryModal()" class="py-2.5 px-3.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i> استعادة من Google Sheets
+                    </button>
+
                     <button type="button" onclick="requestClearQueue()" class="mr-auto py-2.5 px-3.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl font-bold text-xs transition flex items-center gap-1.5">
                         <i class="fa-solid fa-trash-can"></i> مسح الطابور
                     </button>
@@ -969,6 +973,9 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="btnQueueAllReqs" onclick="queueAllIncomingRequests()" class="hidden py-2 px-3.5 bg-marmara-navy hover:bg-marmara-darkNavy text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center gap-1.5">
                             <i class="fa-solid fa-angles-left text-marmara-lightTeal"></i> نقل الكل إلى الطابور
+                        </button>
+                        <button type="button" onclick="openCloudRecoveryModal()" class="py-2 px-3.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-clock-rotate-left"></i> استعادة الطلبات السابقة
                         </button>
                         <button type="button" onclick="pullRequestsFromGoogleSheets(false)" class="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center gap-1.5">
                             <i class="fa-solid fa-cloud-arrow-down"></i> مزامنة الطلبات من Google Sheets
@@ -1425,33 +1432,33 @@ function doGet(e) {
                     <img id="installModalIconPreview" src="" alt="أيقونة التطبيق" class="w-12 h-12 rounded-2xl shadow border border-slate-200">
                     <div>
                         <h3 class="text-sm font-black text-marmara-navy font-cairo">تثبيت تطبيق بطاقات مرمرة</h3>
-                        <p class="text-[11px] text-slate-500">تثبيت كتطبيق مستقل بأيقونة البطاقة</p>
+    <!-- ==================== CLOUD RECOVERY MODAL (RESTORE FROM GOOGLE SHEETS) ==================== -->
+    <div id="cloudRecoveryModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-black text-marmara-navy font-cairo">استعادة البطاقات من Google Sheets</h3>
+                        <p class="text-[11px] text-slate-500">استرجاع البطاقات والطلبات المحفوظة في ملف جوجل شيت بضغطة زر</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeInstallPwaModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                <button type="button" onclick="closeCloudRecoveryModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div id="installModalBody" class="text-xs text-slate-700 space-y-2.5 leading-relaxed"></div>
-            <div class="pt-3 border-t border-slate-100 space-y-2">
-                <p class="text-[11px] font-extrabold text-marmara-navy">ملفات التثبيت الرسمية للرفع في مستودع GitHub (بجانب index.html):</p>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="downloadAppIconPng()" class="py-2 px-2 bg-marmara-softTeal hover:bg-teal-100 text-marmara-teal border border-marmara-teal/30 rounded-xl font-extrabold text-[11px] flex flex-col items-center gap-1">
-                        <i class="fa-solid fa-id-card text-sm"></i>
-                        <span>app-icon.png</span>
-                    </button>
-                    <button type="button" onclick="downloadManifestJsonFile()" class="py-2 px-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl font-extrabold text-[11px] flex flex-col items-center gap-1">
-                        <i class="fa-solid fa-file-code text-sm"></i>
-                        <span>manifest.json</span>
-                    </button>
-                    <button type="button" onclick="downloadServiceWorkerFile()" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-marmara-navy border border-slate-300 rounded-xl font-extrabold text-[11px] flex flex-col items-center gap-1">
-                        <i class="fa-solid fa-gears text-sm"></i>
-                        <span>sw.js</span>
-                    </button>
+
+            <div id="cloudRecoveryBody" class="space-y-3 text-xs text-slate-700">
+                <div class="p-6 text-center text-slate-500 font-bold">
+                    <i class="fa-solid fa-spinner fa-spin text-sky-600 text-xl mb-2 block"></i>
+                    جاري فحص ملف Google Sheets والنسخة الاحتياطية...
                 </div>
-                <div class="flex justify-end pt-1">
-                    <button type="button" onclick="closeInstallPwaModal()" class="py-2 px-5 bg-marmara-navy text-white rounded-xl font-bold text-xs">إغلاق</button>
-                </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeCloudRecoveryModal()" class="py-2 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs">إغلاق</button>
             </div>
         </div>
     </div>
@@ -1581,6 +1588,8 @@ function doGet(e) {
         let cloudPushTimer = null;
         let lastKnownCloudRevision = localStorage.getItem('marmara_cloud_rev') || '';
         let isApplyingRemoteSync = false;
+        let userExplicitlyClearedQueue = false;
+        let recoveryCacheData = null;
 
         let officialAssets = {
             logo: localStorage.getItem('marmara_asset_logo') || null,
@@ -1732,6 +1741,55 @@ function doGet(e) {
                     tx.onerror = () => resolve();
                 });
             } catch (e) {}
+        }
+
+        async function idbLoadKey(key) {
+            try {
+                const db = await openMarmaraIDB();
+                if (!db) return null;
+                return await new Promise(resolve => {
+                    const tx = db.transaction('kv', 'readonly');
+                    const req = tx.objectStore('kv').get(key);
+                    req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function idbSaveKey(key, val) {
+            try {
+                const db = await openMarmaraIDB();
+                if (!db) return;
+                await new Promise(resolve => {
+                    const tx = db.transaction('kv', 'readwrite');
+                    tx.objectStore('kv').put(val, key);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            } catch (e) {}
+        }
+
+        function persistPrintQueueStorage(list) {
+            // 1. Primary unlimited storage in IndexedDB (never hits 5MB localStorage limit!)
+            idbSaveKey('printQueue', list);
+            if (Array.isArray(list) && list.length > 0) {
+                idbSaveKey('printQueueBackup', list);
+            }
+            // 2. Fallback mirror in localStorage (auto-strips heavy base64 images if quota exceeded)
+            try {
+                localStorage.setItem('marmara_unified_queue', JSON.stringify(list));
+            } catch (e) {
+                try {
+                    const lightQueue = list.map(q => ({
+                        ...q,
+                        photo: (q.photo && q.photo.length > 8000) ? '' : (q.photo || ''),
+                        qrImg: (q.qrImg && q.qrImg.length > 8000) ? '' : (q.qrImg || '')
+                    }));
+                    localStorage.setItem('marmara_unified_queue', JSON.stringify(lightQueue));
+                } catch (e2) {}
+            }
         }
 
         function persistStudentDB() {
@@ -2915,7 +2973,7 @@ function doGet(e) {
            8. UNIFIED A4 PRINT QUEUE MANAGEMENT
            ===================================================================== */
         function saveQueue() {
-            saveJSON('marmara_unified_queue', printQueue);
+            persistPrintQueueStorage(printQueue);
             renderQueueUI();
             scheduleCloudPush();
         }
@@ -3063,6 +3121,7 @@ function doGet(e) {
                     }
                 });
                 saveJSON('marmara_deleted_queue_uids', deletedQueueUids.slice(-600));
+                userExplicitlyClearedQueue = true;
                 printQueue = [];
                 saveQueue();
                 showToast('تم تفريغ الطابور بنجاح', 'info');
@@ -5010,6 +5069,20 @@ function doGet(e) {
         async function pushWorkspaceToCloud(silent = true) {
             const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
             if (!targetUrl || isPortalMode) return false;
+
+            // Safety guard: never accidentally overwrite a non-empty cloud queue with an empty local queue
+            if (printQueue.length === 0 && !userExplicitlyClearedQueue) {
+                try {
+                    const sepCheck = targetUrl.includes('?') ? '&' : '?';
+                    const checkRes = await fetch(`${targetUrl}${sepCheck}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
+                    const checkData = await checkRes.json();
+                    if (checkData && checkData.workspace && Array.isArray(checkData.workspace.printQueue) && checkData.workspace.printQueue.length > 0) {
+                        applyRemoteWorkspace(checkData.workspace, checkData.revision, silent);
+                        return true;
+                    }
+                } catch (e) {}
+            }
+
             const rev = String(Date.now());
             setCloudSyncBadge('syncing', 'جاري الرفع...');
             try {
@@ -5032,6 +5105,7 @@ function doGet(e) {
                         const verifyRes = await fetch(`${targetUrl}${sep}type=workspace&_t=${Date.now()}`, { cache: 'no-store' });
                         const verifyData = await verifyRes.json();
                         if (verifyData && String(verifyData.revision) === rev) {
+                            userExplicitlyClearedQueue = false;
                             lastKnownCloudRevision = rev;
                             localStorage.setItem('marmara_cloud_rev', rev);
                             const nowTime = new Date().toLocaleTimeString('ar-EG');
@@ -5091,7 +5165,7 @@ function doGet(e) {
                         mergedQueueHadExtraLocalItems = true;
                     }
                     printQueue = merged;
-                    saveJSON('marmara_unified_queue', printQueue);
+                    persistPrintQueueStorage(printQueue);
                     renderQueueUI();
                 }
 
@@ -5206,6 +5280,179 @@ function doGet(e) {
         async function manualFullCloudSync() {
             await pullRequestsFromGoogleSheets(false);
             await pushWorkspaceToCloud(false);
+        }
+
+        /* =====================================================================
+           13B. CLOUD & BACKUP RECOVERY (RESTORE LOST QUEUE / REQUESTS)
+           ===================================================================== */
+        async function openCloudRecoveryModal() {
+            const modal = document.getElementById('cloudRecoveryModal');
+            const body = document.getElementById('cloudRecoveryBody');
+            if (!modal || !body) return;
+            modal.classList.remove('hidden');
+            body.innerHTML = `
+                <div class="p-6 text-center text-slate-500 font-bold">
+                    <i class="fa-solid fa-spinner fa-spin text-sky-600 text-xl mb-2 block"></i>
+                    جاري قراءة البيانات المحفوظة في Google Sheets والنسخة الاحتياطية...
+                </div>
+            `;
+
+            const targetUrl = (settings.scriptUrl || DEFAULT_SCRIPT_URL).trim();
+            const localBackup = await idbLoadKey('printQueueBackup');
+            const localBackupCount = Array.isArray(localBackup) ? localBackup.length : 0;
+
+            let cloudRequests = [];
+            let cloudQueue = [];
+            let fetchError = false;
+
+            if (targetUrl) {
+                try {
+                    const sep = targetUrl.includes('?') ? '&' : '?';
+                    const res = await fetch(`${targetUrl}${sep}type=all&_t=${Date.now()}`, { cache: 'no-store' });
+                    const data = await res.json();
+                    if (data && data.status === 'ok') {
+                        if (Array.isArray(data.requests)) cloudRequests = data.requests;
+                        if (data.workspace && Array.isArray(data.workspace.printQueue)) cloudQueue = data.workspace.printQueue;
+                    }
+                } catch (e) {
+                    fetchError = true;
+                }
+            }
+
+            recoveryCacheData = { cloudRequests, cloudQueue, localBackup: Array.isArray(localBackup) ? localBackup : [] };
+
+            body.innerHTML = `
+                ${fetchError ? '<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold">تعذر الاتصال بـ Google Sheets حالياً — تحقق من الإنترنت وحاول مجدداً.</div>' : ''}
+
+                <!-- Source 1: Google Sheets Requests Tab (All Submitted Requests) -->
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                            <i class="fa-solid fa-table-list text-sky-600"></i>
+                            <span>ورقة الطلبات في Google Sheets (Requests)</span>
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white font-mono font-extrabold text-[11px]">${cloudRequests.length} طلب</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">تحتوي على جميع الطلبات المسجلة في ملف جوجل شيت (بما فيها الطلبات المخفية أو المحذوفة سابقاً).</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <button type="button" ${cloudRequests.length === 0 ? 'disabled' : ''} onclick="restoreAllSheetRequestsToQueue()" class="py-2.5 px-3 bg-marmara-teal hover:bg-marmara-tealDark disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-layer-group"></i> استعادة الكل مباشرة للطابور
+                        </button>
+                        <button type="button" ${cloudRequests.length === 0 ? 'disabled' : ''} onclick="restoreAllSheetRequestsToInbox()" class="py-2.5 px-3 bg-marmara-navy hover:bg-marmara-darkNavy disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-inbox text-marmara-lightTeal"></i> إظهارها في «بدل الفاقد» للاختيار
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Source 2: Google Sheets Cloud Queue (AppSyncState) -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud text-emerald-600"></i>
+                            <span>طابور الطباعة السحابي (AppSyncState)</span>
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-mono font-extrabold text-[11px]">${cloudQueue.length} بطاقة</span>
+                    </div>
+                    <button type="button" ${cloudQueue.length === 0 ? 'disabled' : ''} onclick="restoreCloudQueueIgnoringDeletes()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-xl font-extrabold text-[11px] transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i> استعادة بطاقات الطابور السحابي
+                    </button>
+                </div>
+
+                <!-- Source 3: Local IndexedDB Snapshot Backup -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-black text-marmara-navy flex items-center gap-1.5">
+                            <i class="fa-solid fa-hard-drive text-slate-600"></i>
+                            <span>النسخة الاحتياطية المحلية على هذا الجهاز</span>
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-white font-mono font-extrabold text-[11px]">${localBackupCount} بطاقة</span>
+                    </div>
+                    <button type="button" ${localBackupCount === 0 ? 'disabled' : ''} onclick="restoreLocalBackupQueue()" class="w-full py-2 px-3 bg-slate-700 hover:bg-slate-800 disabled:opacity-40 text-white rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i> استعادة النسخة الاحتياطية المحلية
+                    </button>
+                </div>
+            `;
+        }
+
+        function closeCloudRecoveryModal() {
+            const modal = document.getElementById('cloudRecoveryModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function restoreAllSheetRequestsToQueue() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudRequests.length) return;
+            const reqs = recoveryCacheData.cloudRequests;
+            let addedCards = 0;
+            const existingSigs = new Set(printQueue.map(q => `${q.cardType}::${normalizeId(q.id)}::${String(q.name || '').trim()}`));
+
+            reqs.forEach((req, idx) => {
+                const dbMatch = findStudentRecordById(req.id);
+                const g = normalizeGender(req.gender || (dbMatch && dbMatch.gender), 'male');
+                const types = req.cardType === 'both' ? ['student', 'parent'] : [req.cardType || 'student'];
+                types.forEach((ct, i) => {
+                    const cleanId = toLatinDigits(req.id);
+                    const cleanName = req.name || (dbMatch && dbMatch.name) || 'بدون اسم';
+                    const sig = `${ct}::${normalizeId(cleanId)}::${cleanName.trim()}`;
+                    if (existingSigs.has(sig)) return;
+                    existingSigs.add(sig);
+                    printQueue.push({
+                        uid: 'rec_' + Date.now() + '_' + idx + '_' + i,
+                        cardType: ct,
+                        id: cleanId,
+                        name: cleanName,
+                        grade: req.grade || (dbMatch && dbMatch.grade) || settings.defaultGrade,
+                        year: settings.academicYear,
+                        gender: g,
+                        photo: req.photo || getDefaultPhotoByGender(g),
+                        qrImg: ct === 'parent' ? ((dbMatch && dbMatch.qrImg) || '') : '',
+                        qrLink: ct === 'parent' ? ((dbMatch && dbMatch.qrLink) || '') : '',
+                        selected: true
+                    });
+                    addedCards++;
+                });
+            });
+
+            deletedQueueUids = [];
+            saveJSON('marmara_deleted_queue_uids', []);
+            saveQueue();
+            closeCloudRecoveryModal();
+            switchTab('issue');
+            showToast(`تمت استعادة ${addedCards} بطاقة من Google Sheets إلى طابور الطباعة بنجاح ✓`);
+        }
+
+        function restoreAllSheetRequestsToInbox() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudRequests.length) return;
+            dismissedRequestIds = [];
+            saveJSON('marmara_dismissed_req_ids', []);
+            localRequests = [...recoveryCacheData.cloudRequests].reverse();
+            saveJSON('marmara_unified_requests', localRequests);
+            renderRequestsTable();
+            scheduleCloudPush();
+            closeCloudRecoveryModal();
+            switchTab('requests');
+            showToast(`تمت استعادة ${localRequests.length} طلب إلى قائمة «بوابة بدل الفاقد» للاختيار ✓`);
+        }
+
+        function restoreCloudQueueIgnoringDeletes() {
+            if (!recoveryCacheData || !recoveryCacheData.cloudQueue.length) return;
+            deletedQueueUids = [];
+            saveJSON('marmara_deleted_queue_uids', []);
+            printQueue = mergePrintQueues(printQueue, recoveryCacheData.cloudQueue, new Set());
+            saveQueue();
+            closeCloudRecoveryModal();
+            switchTab('issue');
+            showToast(`تمت استعادة ${printQueue.length} بطاقة من الطابور السحابي بنجاح ✓`);
+        }
+
+        function restoreLocalBackupQueue() {
+            if (!recoveryCacheData || !recoveryCacheData.localBackup.length) return;
+            deletedQueueUids = [];
+            saveJSON('marmara_deleted_queue_uids', []);
+            printQueue = mergePrintQueues(printQueue, recoveryCacheData.localBackup, new Set());
+            saveQueue();
+            closeCloudRecoveryModal();
+            switchTab('issue');
+            showToast(`تمت استعادة ${printQueue.length} بطاقة من النسخة الاحتياطية المحلية ✓`);
         }
 
         function startAutoRequestPolling() {
@@ -5733,6 +5980,13 @@ self.addEventListener('fetch', event => {
             const idbStudents = await idbLoadStudentDB();
             if (Array.isArray(idbStudents) && idbStudents.length > 0) {
                 idbStudents.forEach(st => upsertStudentRecord(st));
+            }
+
+            // Load unlimited printQueue from IndexedDB (prevents 5MB localStorage loss with 65+ cards)
+            const idbQueue = await idbLoadKey('printQueue');
+            if (Array.isArray(idbQueue) && idbQueue.length > 0) {
+                printQueue = mergePrintQueues(idbQueue, printQueue, new Set(deletedQueueUids));
+                persistPrintQueueStorage(printQueue);
             }
 
             const pImg = document.getElementById('portalPhotoPreviewImg');
