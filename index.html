@@ -1432,6 +1432,37 @@ function doGet(e) {
                     <img id="installModalIconPreview" src="" alt="أيقونة التطبيق" class="w-12 h-12 rounded-2xl shadow border border-slate-200">
                     <div>
                         <h3 class="text-sm font-black text-marmara-navy font-cairo">تثبيت تطبيق بطاقات مرمرة</h3>
+                        <p class="text-[11px] text-slate-500">تثبيت كتطبيق مستقل بأيقونة البطاقة</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallPwaModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="installModalBody" class="text-xs text-slate-700 space-y-2.5 leading-relaxed"></div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+                <p class="text-[11px] font-extrabold text-marmara-navy">ملفات التثبيت الرسمية للرفع في مستودع GitHub (بجانب <code>index.html</code>):</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="downloadAppIconPng()" class="py-2 px-2 bg-marmara-softTeal hover:bg-teal-100 text-marmara-teal border border-marmara-teal/30 rounded-xl font-bold text-[11px] transition flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-id-card text-sm"></i>
+                        <span>app-icon.png</span>
+                    </button>
+                    <button type="button" onclick="downloadManifestJsonFile()" class="py-2 px-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl font-bold text-[11px] transition flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-file-code text-sm"></i>
+                        <span>manifest.json</span>
+                    </button>
+                    <button type="button" onclick="downloadServiceWorkerFile()" class="py-2 px-2 bg-slate-100 hover:bg-slate-200 text-marmara-navy border border-slate-300 rounded-xl font-bold text-[11px] transition flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-gears text-sm"></i>
+                        <span>sw.js</span>
+                    </button>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button type="button" onclick="closeInstallPwaModal()" class="py-2 px-5 bg-marmara-navy text-white rounded-xl font-bold text-xs">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== CLOUD RECOVERY MODAL (RESTORE FROM GOOGLE SHEETS) ==================== -->
     <div id="cloudRecoveryModal" class="no-print hidden fixed inset-0 z-50 bg-marmara-darkNavy/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
