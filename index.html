@@ -4465,117 +4465,137 @@ function doGet(e) {
             });
             if (attendanceViewMode === 'monthly') {
                 setAttendanceViewMode('daily');
-            } else {
-                saveAttendanceStore();
-                renderAttendanceAll();
             }
+            saveAttendanceStore();
+            renderAttendanceAll();
         }
 
+        // تحديث قيمة الخلية فورياً أثناء الكتابة لضمان التقاطها عند التصدير
+        function updateDailyAttendanceFieldLive(idx, field, val) {
+            const list = attendanceDailyStore[currentAttendanceDate];
+            if (!Array.isArray(list) || !list[idx]) return;
+            list[idx][field] = field === 'id' ? toLatinDigits(val) : val;
+        }
+
+        // حفظ التعديل عند الخروج من الحقل وتحديث العداد الشهري
         function updateDailyAttendanceField(idx, field, val) {
             const list = attendanceDailyStore[currentAttendanceDate];
-            if (!list || !list[idx]) return;
-            if (field === 'id') {
-                const cleanId = toLatinDigits(val);
-                list[idx].id = cleanId;
-                const dbMatch = findStudentRecordById(cleanId);
-                if (dbMatch) {
-                    if (dbMatch.name) list[idx].name = dbMatch.name;
-                    if (dbMatch.grade) list[idx].section = dbMatch.grade;
-                }
-            } else {
-                list[idx][field] = val;
-            }
+            if (!Array.isArray(list) || !list[idx]) return;
+            list[idx][field] = field === 'id' ? toLatinDigits(val) : String(val || '').trim();
             saveAttendanceStore();
             renderAttendanceAll();
         }
 
+        // تعديل عدد أيام الغياب يدوياً في العرض الشهري (+ / -)
         function adjustMonthlyManualCount(studentKey, delta) {
-            const monthStr = currentAttendanceMonth;
-            if (!attendanceStore[monthStr]) attendanceStore[monthStr] = [];
-            const statsMap = computeMonthlyStatsForMonth(monthStr);
-            const entry = statsMap.get(studentKey);
+            const stats = computeMonthlyStatsForMonth(currentAttendanceMonth);
+            const entry = stats.get(studentKey);
             if (!entry) return;
-            const currentCount = typeof entry.manualCount === 'number' ? entry.manualCount : entry.dates.size;
-            const nextCount = Math.max(1, currentCount + delta);
+            const currentVal = typeof entry.manualCount === 'number' ? entry.manualCount : entry.dates.size;
+            const nextVal = Math.max(0, currentVal + delta);
 
-            const arr = attendanceStore[monthStr];
-            const existingIdx = arr.findIndex(x => getStudentKeyForAttendance(x.id, x.name) === studentKey);
-            if (existingIdx !== -1) {
-                arr[existingIdx].manualCount = nextCount;
+            if (!Array.isArray(attendanceStore[currentAttendanceMonth])) {
+                attendanceStore[currentAttendanceMonth] = [];
+            }
+            const monthList = attendanceStore[currentAttendanceMonth];
+            const idx = monthList.findIndex(m => getStudentKeyForAttendance(m.id, m.name) === studentKey);
+            const updatedRec = {
+                id: entry.id || '',
+                name: entry.name || '',
+                section: entry.section || '',
+                manualCount: nextVal,
+                count: nextVal
+            };
+            if (idx !== -1) {
+                monthList[idx] = updatedRec;
             } else {
-                arr.push({
-                    id: entry.id,
-                    name: entry.name,
-                    section: entry.section,
-                    manualCount: nextCount
-                });
+                monthList.push(updatedRec);
             }
             saveAttendanceStore();
             renderAttendanceAll();
         }
 
-        function deleteAttendanceRow(idxOrKey) {
+        // حذف سطر غياب (في الوضع اليومي بالرقم التسلسلي أو في الشهري بمفتاح الطالب)
+        function deleteAttendanceRow(target) {
             if (attendanceViewMode === 'daily') {
                 const list = attendanceDailyStore[currentAttendanceDate];
-                if (list && typeof idxOrKey === 'number') {
-                    list.splice(idxOrKey, 1);
+                if (Array.isArray(list) && typeof target === 'number' && list[target]) {
+                    list.splice(target, 1);
                     saveAttendanceStore();
                     renderAttendanceAll();
                 }
             } else {
-                const monthStr = currentAttendanceMonth;
-                Object.keys(attendanceDailyStore).filter(d => d.startsWith(monthStr)).forEach(d => {
-                    attendanceDailyStore[d] = (attendanceDailyStore[d] || []).filter(it => getStudentKeyForAttendance(it.id, it.name) !== idxOrKey);
+                const studentKey = String(target || '');
+                if (!studentKey) return;
+                Object.keys(attendanceDailyStore).forEach(dateKey => {
+                    if (dateKey.startsWith(currentAttendanceMonth) && Array.isArray(attendanceDailyStore[dateKey])) {
+                        attendanceDailyStore[dateKey] = attendanceDailyStore[dateKey].filter(
+                            item => getStudentKeyForAttendance(item.id, item.name) !== studentKey
+                        );
+                    }
                 });
-                if (Array.isArray(attendanceStore[monthStr])) {
-                    attendanceStore[monthStr] = attendanceStore[monthStr].filter(it => getStudentKeyForAttendance(it.id, it.name) !== idxOrKey);
+                if (Array.isArray(attendanceStore[currentAttendanceMonth])) {
+                    attendanceStore[currentAttendanceMonth] = attendanceStore[currentAttendanceMonth].filter(
+                        m => getStudentKeyForAttendance(m.id, m.name) !== studentKey
+                    );
                 }
                 saveAttendanceStore();
                 renderAttendanceAll();
             }
         }
 
+        // طلب تأكيد مسح كشف الغياب الحالي (يومي أو شهري)
         function requestClearAttendanceCurrent() {
-            const label = attendanceViewMode === 'daily' ? `يوم ${currentAttendanceDate}` : `شهر ${currentAttendanceMonth}`;
-            openConfirmModal('مسح سجل الغياب', `هل أنت متأكد من مسح كافة سجلات غياب ${label}؟`, () => {
-                if (attendanceViewMode === 'daily') {
-                    delete attendanceDailyStore[currentAttendanceDate];
-                } else {
-                    Object.keys(attendanceDailyStore).filter(d => d.startsWith(currentAttendanceMonth)).forEach(d => {
-                        delete attendanceDailyStore[d];
+            if (attendanceViewMode === 'daily') {
+                const list = attendanceDailyStore[currentAttendanceDate] || [];
+                if (list.length === 0) return;
+                openConfirmModal('مسح غياب اليوم', `هل أنت متأكد من مسح كشف غياب يوم ${currentAttendanceDate} بالكامل؟`, () => {
+                    attendanceDailyStore[currentAttendanceDate] = [];
+                    saveAttendanceStore();
+                    renderAttendanceAll();
+                    showToast('تم مسح كشف غياب اليوم', 'info');
+                });
+            } else {
+                openConfirmModal('مسح غياب الشهر', `هل أنت متأكد من مسح جميع سجلات غياب شهر ${currentAttendanceMonth}؟`, () => {
+                    Object.keys(attendanceDailyStore).forEach(d => {
+                        if (d.startsWith(currentAttendanceMonth)) delete attendanceDailyStore[d];
                     });
                     delete attendanceStore[currentAttendanceMonth];
-                }
-                saveAttendanceStore();
-                renderAttendanceAll();
-                showToast(`تم مسح سجل غياب ${label}`, 'info');
-            });
+                    saveAttendanceStore();
+                    renderAttendanceAll();
+                    showToast('تم مسح كشف غياب الشهر بالكامل', 'info');
+                });
+            }
         }
 
+        // عرض جدول الغياب (اليومي أو الشهري) مع تحديث الرأس والتوقيع
         function renderAttendanceAll() {
-            const tbody = document.getElementById('attendanceTableBody');
-            if (!tbody) return;
-
             const dInp = document.getElementById('attDateInput');
             const mInp = document.getElementById('attMonthInput');
-            if (dInp && !dInp.value) dInp.value = currentAttendanceDate;
-            if (mInp && !mInp.value) mInp.value = currentAttendanceMonth;
+            if (dInp && dInp.value !== currentAttendanceDate) dInp.value = currentAttendanceDate;
+            if (mInp && mInp.value !== currentAttendanceMonth) mInp.value = currentAttendanceMonth;
+
+            const sigEl = document.getElementById('attDocSignatureImg');
+            if (sigEl) sigEl.src = managerSignatureUrl || DEFAULT_MANAGER_SIGNATURE_URL;
+
+            const tbody = document.getElementById('attendanceTableBody');
+            if (!tbody) return;
 
             const monthStr = attendanceViewMode === 'daily' ? currentAttendanceDate.slice(0, 7) : currentAttendanceMonth;
             const monthlyStats = computeMonthlyStatsForMonth(monthStr);
 
             if (attendanceViewMode === 'daily') {
+                let arabicDayName = '';
+                try {
+                    const dt = new Date(currentAttendanceDate + 'T00:00:00');
+                    arabicDayName = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(dt);
+                } catch (e) {}
+
                 document.getElementById('attPreviewHeaderTitle').textContent = 'كشف الغياب اليومي (قابل للتعديل المباشر)';
                 document.getElementById('attDocTitle').textContent = 'كشف الغياب اليومي';
                 document.getElementById('attDocSubtitle').textContent = `ملخص غياب شهر: ${monthStr}`;
                 document.getElementById('attDocDayLine').classList.remove('hidden');
-
-                try {
-                    const dt = new Date(currentAttendanceDate + 'T00:00:00');
-                    document.getElementById('attDocDayVal').textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(dt);
-                } catch (e) {
-                    document.getElementById('attDocDayVal').textContent = '';
-                }
+                document.getElementById('attDocDayVal').textContent = arabicDayName;
                 document.getElementById('attDocDateVal').textContent = currentAttendanceDate;
                 document.getElementById('attTableCountColHeader').textContent = 'غياب الشهر';
 
@@ -4583,7 +4603,7 @@ function doGet(e) {
                 tbody.innerHTML = '';
 
                 if (list.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="border-2 border-slate-800 px-4 py-10 text-center text-slate-400 font-bold">لا يوجد طلاب مسجلون في غياب هذا اليوم. أضف الأسماء من القائمة الجانبية.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="6" class="border-2 border-slate-800 px-4 py-10 text-center text-slate-400 font-bold">لا يوجد غياب مسجّل ليوم ${escapeHtml(currentAttendanceDate)} بعد. الصق النص أو أضف طالباً من القائمة الجانبية.</td></tr>`;
                     fitAttendanceSheetToViewport();
                     return;
                 }
@@ -4591,29 +4611,38 @@ function doGet(e) {
                 list.forEach((item, idx) => {
                     const key = getStudentKeyForAttendance(item.id, item.name);
                     const stat = monthlyStats.get(key);
-                    const totalDays = stat ? (typeof stat.manualCount === 'number' ? stat.manualCount : stat.dates.size) : 1;
-                    const badgeStyle = totalDays >= 3
+                    const count = stat ? (typeof stat.manualCount === 'number' ? stat.manualCount : stat.dates.size) : 1;
+                    const badgeStyle = count >= 3
                         ? 'bg-red-100 text-red-800 border-red-300'
-                        : (totalDays === 2 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-300');
+                        : (count === 2 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-300');
 
                     const tr = document.createElement('tr');
                     tr.className = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
                     tr.innerHTML = `
                         <td class="border-2 border-slate-800 px-2 py-2 text-center font-bold">${idx + 1}</td>
                         <td class="border-2 border-slate-800 px-1.5 py-1.5 text-center">
-                            <input type="text" value="${escapeHtml(item.id || '')}" dir="ltr" onchange="updateDailyAttendanceField(${idx}, 'id', this.value)"
-                                class="w-full text-center font-mono font-bold text-marmara-navy bg-transparent focus:bg-marmara-softTeal rounded px-1 py-0.5 focus:outline-none">
+                            <input type="text" dir="ltr" value="${escapeHtml(item.id || '')}"
+                                data-att-idx="${idx}" data-att-field="id"
+                                oninput="updateDailyAttendanceFieldLive(${idx}, 'id', this.value)"
+                                onchange="updateDailyAttendanceField(${idx}, 'id', this.value)"
+                                class="w-full bg-transparent text-center font-mono font-bold text-marmara-navy focus:bg-white focus:outline-none focus:ring-1 focus:ring-marmara-teal rounded px-1 py-0.5">
                         </td>
                         <td class="border-2 border-slate-800 px-2 py-1.5">
-                            <input type="text" value="${escapeHtml(item.name || '')}" onchange="updateDailyAttendanceField(${idx}, 'name', this.value)"
-                                class="w-full font-extrabold text-slate-900 bg-transparent focus:bg-marmara-softTeal rounded px-1 py-0.5 focus:outline-none">
+                            <input type="text" value="${escapeHtml(item.name || '')}"
+                                data-att-idx="${idx}" data-att-field="name"
+                                oninput="updateDailyAttendanceFieldLive(${idx}, 'name', this.value)"
+                                onchange="updateDailyAttendanceField(${idx}, 'name', this.value)"
+                                class="w-full bg-transparent font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-marmara-teal rounded px-1.5 py-0.5">
                         </td>
                         <td class="border-2 border-slate-800 px-1.5 py-1.5 text-center">
-                            <input type="text" value="${escapeHtml(item.section || '')}" onchange="updateDailyAttendanceField(${idx}, 'section', this.value)"
-                                class="w-full text-center font-bold text-slate-700 bg-transparent focus:bg-marmara-softTeal rounded px-1 py-0.5 focus:outline-none">
+                            <input type="text" value="${escapeHtml(item.section || '')}"
+                                data-att-idx="${idx}" data-att-field="section"
+                                oninput="updateDailyAttendanceFieldLive(${idx}, 'section', this.value)"
+                                onchange="updateDailyAttendanceField(${idx}, 'section', this.value)"
+                                class="w-full bg-transparent text-center font-bold text-slate-700 focus:bg-white focus:outline-none focus:ring-1 focus:ring-marmara-teal rounded px-1 py-0.5">
                         </td>
-                        <td class="border-2 border-slate-800 px-2 py-1.5 text-center">
-                            <span class="att-count-pill inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${totalDays} ${totalDays === 1 ? 'يوم' : 'أيام'}</span>
+                        <td class="border-2 border-slate-800 px-2 py-2 text-center">
+                            <span class="att-count-pill inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${count} ${count === 1 ? 'يوم' : 'أيام'}</span>
                         </td>
                         <td class="border-2 border-slate-800 px-1.5 py-1.5 text-center export-hide-col">
                             <button type="button" onclick="deleteAttendanceRow(${idx})" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash-can"></i></button>
@@ -4622,11 +4651,11 @@ function doGet(e) {
                     tbody.appendChild(tr);
                 });
             } else {
-                document.getElementById('attPreviewHeaderTitle').textContent = `ملخص الغياب الشهري (${monthStr})`;
+                document.getElementById('attPreviewHeaderTitle').textContent = 'سجل الغياب الشهري التراكمي';
                 document.getElementById('attDocTitle').textContent = 'كشف الغياب الشهري التراكمي';
                 document.getElementById('attDocSubtitle').textContent = 'إجمالي أيام الغياب وتواريخها خلال الشهر';
                 document.getElementById('attDocDayLine').classList.add('hidden');
-                document.getElementById('attDocDateVal').textContent = monthStr;
+                document.getElementById('attDocDateVal').textContent = currentAttendanceMonth;
                 document.getElementById('attTableCountColHeader').textContent = 'عدد الأيام';
 
                 const entries = Array.from(monthlyStats.values()).sort((a, b) => {
@@ -4637,7 +4666,7 @@ function doGet(e) {
 
                 tbody.innerHTML = '';
                 if (entries.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="border-2 border-slate-800 px-4 py-10 text-center text-slate-400 font-bold">لا توجد بيانات غياب مسجلة لهذا الشهر (${monthStr}).</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="6" class="border-2 border-slate-800 px-4 py-10 text-center text-slate-400 font-bold">لا توجد غيابات مسجلة خلال شهر ${escapeHtml(currentAttendanceMonth)} بعد.</td></tr>`;
                     fitAttendanceSheetToViewport();
                     return;
                 }
@@ -4648,26 +4677,27 @@ function doGet(e) {
                     const badgeStyle = count >= 3
                         ? 'bg-red-100 text-red-800 border-red-300'
                         : (count === 2 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-300');
+                    const safeKeyJs = st.key.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
                     const tr = document.createElement('tr');
                     tr.className = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
                     tr.innerHTML = `
                         <td class="border-2 border-slate-800 px-2 py-2 text-center font-bold">${idx + 1}</td>
                         <td class="border-2 border-slate-800 px-2 py-2 text-center font-mono font-bold text-marmara-navy" dir="ltr">${escapeHtml(st.id || '-')}</td>
-                        <td class="border-2 border-slate-800 px-2.5 py-2">
-                            <div class="font-extrabold text-slate-900">${escapeHtml(st.name)}</div>
-                            ${datesList ? `<div class="text-[10px] text-slate-500 font-mono mt-0.5">التواريخ: ${escapeHtml(datesList)}</div>` : ''}
+                        <td class="border-2 border-slate-800 px-3 py-2">
+                            <div class="font-extrabold text-slate-900">${escapeHtml(st.name || '')}</div>
+                            ${datesList ? `<div class="text-[10px] text-slate-500 font-medium mt-0.5">التواريخ: ${escapeHtml(datesList)}</div>` : ''}
                         </td>
                         <td class="border-2 border-slate-800 px-2 py-2 text-center font-bold text-slate-700">${escapeHtml(st.section || '')}</td>
                         <td class="border-2 border-slate-800 px-2 py-2 text-center">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="adjustMonthlyManualCount('${escapeHtml(st.key)}', -1)" class="export-hide-col w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs">-</button>
-                                <span class="att-count-pill px-2.5 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${count}</span>
-                                <button type="button" onclick="adjustMonthlyManualCount('${escapeHtml(st.key)}', 1)" class="export-hide-col w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs">+</button>
+                                <button type="button" onclick="adjustMonthlyManualCount('${safeKeyJs}', -1)" class="w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs leading-none export-hide-col">-</button>
+                                <span class="att-count-pill inline-block px-2 py-0.5 rounded-full border text-[11px] font-black ${badgeStyle}">${count} ${count === 1 ? 'يوم' : 'أيام'}</span>
+                                <button type="button" onclick="adjustMonthlyManualCount('${safeKeyJs}', 1)" class="w-5 h-5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs leading-none export-hide-col">+</button>
                             </div>
                         </td>
                         <td class="border-2 border-slate-800 px-1.5 py-1.5 text-center export-hide-col">
-                            <button type="button" onclick="deleteAttendanceRow('${escapeHtml(st.key)}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash-can"></i></button>
+                            <button type="button" onclick="deleteAttendanceRow('${safeKeyJs}')" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash-can"></i></button>
                         </td>
                     `;
                     tbody.appendChild(tr);
@@ -4679,17 +4709,24 @@ function doGet(e) {
 
         function fitAttendanceSheetToViewport() {
             const viewport = document.getElementById('attendanceSheetViewport');
-            const inner = document.getElementById('attendanceSheetScaleInner');
+            const scaleInner = document.getElementById('attendanceSheetScaleInner');
             const doc = document.getElementById('attendanceExportDoc');
-            if (!viewport || !inner || !doc) return;
+            if (!viewport || !scaleInner || !doc) return;
             const availW = viewport.clientWidth;
-            if (availW <= 0) return;
-            const scale = Math.min(1, availW / 780);
-            inner.style.transform = `scale(${scale})`;
-            viewport.style.height = `${Math.ceil(doc.offsetHeight * scale)}px`;
+            if (!availW) return;
+            const docW = 780;
+            const ratio = Math.min(1, availW / docW);
+            scaleInner.style.transform = ratio < 1 ? `scale(${ratio})` : 'none';
+            const docH = doc.offsetHeight || 500;
+            viewport.style.height = `${Math.ceil(docH * ratio)}px`;
         }
 
-        window.addEventListener('resize', fitAttendanceSheetToViewport);
+        window.addEventListener('resize', () => {
+            const attPanel = document.getElementById('tab-attendance');
+            if (attPanel && !attPanel.classList.contains('hidden')) {
+                fitAttendanceSheetToViewport();
+            }
+        });
 
         function handleManagerSignatureUpload(event) {
             const file = event.target.files[0];
@@ -4698,11 +4735,15 @@ function doGet(e) {
             reader.onload = e => {
                 const img = new Image();
                 img.onload = () => {
-                    managerSignatureUrl = processSignatureImageToTransparentPng(img);
-                    try { localStorage.setItem('marmara_manager_signature_v1', managerSignatureUrl); } catch (err) {}
-                    const el = document.getElementById('attDocSignatureImg');
-                    if (el) el.src = managerSignatureUrl;
-                    showToast('تم تحديث وتثبيت توقيع المدير بنجاح ✓');
+                    try {
+                        managerSignatureUrl = processSignatureImageToTransparentPng(img);
+                        localStorage.setItem('marmara_manager_signature_v1', managerSignatureUrl);
+                        const el = document.getElementById('attDocSignatureImg');
+                        if (el) el.src = managerSignatureUrl;
+                        showToast('تم تحديث وتثبيت توقيع المدير بنجاح ✓');
+                    } catch (err) {
+                        showToast('تعذر معالجة صورة التوقيع', 'error');
+                    }
                 };
                 img.src = e.target.result;
             };
@@ -4715,105 +4756,481 @@ function doGet(e) {
             localStorage.removeItem('marmara_manager_signature_v1');
             const el = document.getElementById('attDocSignatureImg');
             if (el) el.src = managerSignatureUrl;
-            showToast('تمت استعادة توقيع المدير المثبت', 'info');
+            showToast('تمت استعادة توقيع المدير المثبّت', 'info');
+        }
+
+        function loadCanvasImageSafe(src) {
+            return new Promise(resolve => {
+                if (!src) return resolve(null);
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                const timer = setTimeout(() => resolve(null), 2500);
+                img.onload = () => { clearTimeout(timer); resolve(img); };
+                img.onerror = () => { clearTimeout(timer); resolve(null); };
+                img.src = src;
+            });
+        }
+
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        function wrapCanvasArabicText(ctx, text, maxWidth) {
+            const clean = String(text || '').trim();
+            if (!clean) return [''];
+            const words = clean.split(/\s+/);
+            const lines = [];
+            let current = words[0] || '';
+            for (let i = 1; i < words.length; i++) {
+                const candidate = current + ' ' + words[i];
+                if (ctx.measureText(candidate).width <= maxWidth) {
+                    current = candidate;
+                } else {
+                    lines.push(current);
+                    current = words[i];
+                }
+            }
+            lines.push(current);
+            return lines;
         }
 
         async function downloadAttendanceSheetImage() {
-            const doc = document.getElementById('attendanceExportDoc');
-            if (!doc || typeof html2canvas === 'undefined') return;
-
-            showToast('جاري تصدير كشف الغياب كصورة عالية الدقة...', 'info');
-
-            // Create a clean offscreen clone at exact 1:1 scale so html2canvas renders RTL text cleanly
-            const exportStage = document.createElement('div');
-            exportStage.style.position = 'fixed';
-            exportStage.style.left = '-10000px';
-            exportStage.style.top = '0';
-            exportStage.style.width = '780px';
-            exportStage.style.background = '#FFFFFF';
-            exportStage.style.zIndex = '-1';
-            exportStage.setAttribute('dir', 'rtl');
-
-            const clone = doc.cloneNode(true);
-            clone.style.width = '780px';
-            clone.style.margin = '0';
-            clone.style.boxShadow = 'none';
-
-            // 1. Replace every <input> with a plain <div> holding its live value (fixes html2canvas RTL input text clipping)
-            const liveInputs = Array.from(doc.querySelectorAll('input'));
-            const cloneInputs = Array.from(clone.querySelectorAll('input'));
-            cloneInputs.forEach((cInp, idx) => {
-                const liveVal = liveInputs[idx] ? liveInputs[idx].value : (cInp.value || '');
-                const div = document.createElement('div');
-                div.textContent = liveVal;
-                div.className = cInp.className
-                    .replace(/bg-transparent/g, '')
-                    .replace(/focus:[^\s]+/g, '')
-                    .trim();
-                if (cInp.getAttribute('dir')) {
-                    div.setAttribute('dir', cInp.getAttribute('dir'));
-                }
-                div.style.display = 'block';
-                div.style.width = '100%';
-                div.style.minHeight = '24px';
-                div.style.lineHeight = '1.7';
-                div.style.padding = '2px 4px 6px 4px';
-                div.style.overflow = 'visible';
-                div.style.whiteSpace = 'normal';
-                div.style.wordBreak = 'break-word';
-                cInp.replaceWith(div);
-            });
-
-            // 2. Remove action/delete columns completely from the exported sheet
-            clone.querySelectorAll('.export-hide-col').forEach(el => el.remove());
-
-            // 3. Fix vertical alignment for table headers, cells, and rounded day-count pills in html2canvas
-            clone.querySelectorAll('th, td').forEach(cell => {
-                cell.style.verticalAlign = 'middle';
-                cell.style.lineHeight = '1.65';
-                cell.style.paddingTop = '7px';
-                cell.style.paddingBottom = '10px';
-            });
-            clone.querySelectorAll('.att-count-pill').forEach(pill => {
-                pill.style.display = 'inline-block';
-                pill.style.lineHeight = '1.3';
-                pill.style.paddingTop = '2px';
-                pill.style.paddingBottom = '8px';
-                pill.style.paddingLeft = '12px';
-                pill.style.paddingRight = '12px';
-                pill.style.verticalAlign = 'middle';
-            });
-
-            exportStage.appendChild(clone);
-            document.body.appendChild(exportStage);
+            showToast('جاري رسم وتصدير كشف الغياب بدقة فائقة...', 'info');
 
             try {
-                if (document.fonts && document.fonts.ready) {
-                    await document.fonts.ready;
+                // 1. Flush any unsaved inline input edits directly into the store before exporting
+                if (attendanceViewMode === 'daily') {
+                    const list = attendanceDailyStore[currentAttendanceDate];
+                    if (Array.isArray(list)) {
+                        document.querySelectorAll('#attendanceTableBody input[data-att-idx]').forEach(inp => {
+                            const i = parseInt(inp.getAttribute('data-att-idx'), 10);
+                            const f = inp.getAttribute('data-att-field');
+                            if (!isNaN(i) && f && list[i]) {
+                                list[i][f] = f === 'id' ? toLatinDigits(inp.value) : inp.value;
+                            }
+                        });
+                        saveAttendanceStore();
+                    }
                 }
-                await waitForImagesLoaded(clone);
-                await new Promise(r => setTimeout(r, 80));
 
-                const canvas = await html2canvas(clone, {
-                    scale: 2,
-                    width: 780,
-                    scrollX: 0,
-                    scrollY: 0,
-                    backgroundColor: '#FFFFFF',
-                    useCORS: true,
-                    logging: false
+                // 2. Ensure Cairo / Tajawal fonts are fully ready for Canvas 2D
+                if (document.fonts) {
+                    try {
+                        await Promise.all([
+                            document.fonts.load('900 22px Cairo'),
+                            document.fonts.load('800 15px Cairo'),
+                            document.fonts.load('700 14px Cairo'),
+                            document.fonts.ready
+                        ]);
+                    } catch (e) {}
+                }
+
+                // 3. Prepare rows & header metadata
+                const isDaily = attendanceViewMode === 'daily';
+                const monthStr = isDaily ? currentAttendanceDate.slice(0, 7) : currentAttendanceMonth;
+                const monthlyStats = computeMonthlyStatsForMonth(monthStr);
+
+                let arabicDayName = '';
+                if (isDaily) {
+                    try {
+                        const dt = new Date(currentAttendanceDate + 'T00:00:00');
+                        arabicDayName = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(dt);
+                    } catch (e) {}
+                }
+
+                const exportRows = [];
+                if (isDaily) {
+                    const list = Array.isArray(attendanceDailyStore[currentAttendanceDate]) ? attendanceDailyStore[currentAttendanceDate] : [];
+                    list.forEach((item, idx) => {
+                        const key = getStudentKeyForAttendance(item.id, item.name);
+                        const stat = monthlyStats.get(key);
+                        const totalDays = stat ? (typeof stat.manualCount === 'number' ? stat.manualCount : stat.dates.size) : 1;
+                        exportRows.push({
+                            num: String(idx + 1),
+                            id: toLatinDigits(item.id || '') || '-',
+                            name: String(item.name || '').trim() || '-',
+                            section: String(item.section || '').trim() || '-',
+                            count: totalDays,
+                            countLabel: `${totalDays} ${totalDays === 1 ? 'يوم' : 'أيام'}`,
+                            datesText: ''
+                        });
+                    });
+                } else {
+                    const entries = Array.from(monthlyStats.values()).sort((a, b) => {
+                        const ca = typeof a.manualCount === 'number' ? a.manualCount : a.dates.size;
+                        const cb = typeof b.manualCount === 'number' ? b.manualCount : b.dates.size;
+                        return cb - ca;
+                    });
+                    entries.forEach((st, idx) => {
+                        const count = typeof st.manualCount === 'number' ? st.manualCount : st.dates.size;
+                        const datesList = Array.from(st.dates).sort().map(d => d.slice(8, 10) + '/' + d.slice(5, 7)).join(' ، ');
+                        exportRows.push({
+                            num: String(idx + 1),
+                            id: toLatinDigits(st.id || '') || '-',
+                            name: String(st.name || '').trim() || '-',
+                            section: String(st.section || '').trim() || '-',
+                            count,
+                            countLabel: `${count} ${count === 1 ? 'يوم' : 'أيام'}`,
+                            datesText: datesList ? `التواريخ: ${datesList}` : ''
+                        });
+                    });
+                }
+
+                // 4. Load Logo & Manager Signature cleanly
+                const logoSrc = officialAssets.logo || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(OFFICIAL_LOGO_SVG.trim()));
+                const sigSrc = managerSignatureUrl || DEFAULT_MANAGER_SIGNATURE_URL;
+                const [logoImg, sigImg] = await Promise.all([
+                    loadCanvasImageSafe(logoSrc),
+                    loadCanvasImageSafe(sigSrc)
+                ]);
+
+                // 5. Layout metrics (RTL columns from right to left, total width 860px @ 2.5x = 2150px crisp PNG)
+                const W = 860;
+                const padX = 40;
+                const padTop = 34;
+                const padBottom = 38;
+                const tableW = W - padX * 2; // 780px
+                const tableLeft = padX;
+                const tableRight = W - padX;
+
+                // Exact column bounds (Right to Left: م | الرقم | الاسم | الشعبة | غياب الشهر)
+                const colNum = { w: 50, r: tableRight, l: tableRight - 50 };
+                const colId = { w: 105, r: colNum.l, l: colNum.l - 105 };
+                const colName = { w: 325, r: colId.l, l: colId.l - 325 };
+                const colSec = { w: 175, r: colName.l, l: colName.l - 175 };
+                const colCnt = { w: 125, r: colSec.l, l: tableLeft };
+
+                // Pre-measure every row height for clean multi-line wrapping
+                const measureCanvas = document.createElement('canvas');
+                const mctx = measureCanvas.getContext('2d');
+
+                const measuredRows = exportRows.map(row => {
+                    mctx.font = '800 14px Cairo, Tajawal, sans-serif';
+                    const nameLines = wrapCanvasArabicText(mctx, row.name, colName.w - 26);
+
+                    mctx.font = '700 13px Cairo, Tajawal, sans-serif';
+                    const secLines = wrapCanvasArabicText(mctx, row.section, colSec.w - 18);
+
+                    let datesLines = [];
+                    if (row.datesText) {
+                        mctx.font = '600 11px Cairo, Tajawal, sans-serif';
+                        datesLines = wrapCanvasArabicText(mctx, row.datesText, colName.w - 26);
+                    }
+
+                    const nameBlockH = nameLines.length * 22 + (datesLines.length > 0 ? datesLines.length * 16 + 4 : 0);
+                    const secBlockH = secLines.length * 21;
+                    const rowH = Math.max(46, Math.max(nameBlockH, secBlockH) + 18);
+                    return { ...row, nameLines, secLines, datesLines, rowH };
                 });
-                const link = document.createElement('a');
-                const tag = attendanceViewMode === 'daily' ? currentAttendanceDate : currentAttendanceMonth;
-                link.download = `Marmara_Attendance_${tag}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                showToast('تم تنزيل صورة كشف الغياب بنجاح ✓');
+
+                const headerH = 92;
+                const tableHeaderH = 44;
+                const emptyRowH = 72;
+                const bodyTotalH = measuredRows.length > 0
+                    ? measuredRows.reduce((sum, r) => sum + r.rowH, 0)
+                    : emptyRowH;
+                const footerTopGap = 34;
+                const footerH = 148;
+                const H = padTop + headerH + 14 + tableHeaderH + bodyTotalH + footerTopGap + footerH + padBottom;
+
+                // 6. Initialize HiDPI Canvas
+                const scale = 2.5;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(W * scale);
+                canvas.height = Math.round(H * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.scale(scale, scale);
+                ctx.direction = 'rtl';
+                ctx.textBaseline = 'middle';
+
+                // White Page Background + subtle outer border
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(1, 1, W - 2, H - 2);
+
+                // ==================== HEADER ====================
+                const headerCenterY = padTop + 36;
+
+                // Right: Logo + Institution Name
+                if (logoImg) {
+                    const boxSize = 58;
+                    const ratio = Math.min(boxSize / (logoImg.naturalWidth || 1), boxSize / (logoImg.naturalHeight || 1));
+                    const dw = (logoImg.naturalWidth || boxSize) * ratio;
+                    const dh = (logoImg.naturalHeight || boxSize) * ratio;
+                    ctx.drawImage(logoImg, tableRight - boxSize + (boxSize - dw) / 2, padTop + 6 + (boxSize - dh) / 2, dw, dh);
+                }
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#0A2342';
+                ctx.font = '900 18px Cairo, Tajawal, sans-serif';
+                ctx.fillText('مؤسسة مرمرة التعليمية', tableRight - 68, headerCenterY - 10);
+                ctx.fillStyle = '#475569';
+                ctx.font = '700 12.5px Cairo, Tajawal, sans-serif';
+                ctx.fillText('إدارة شؤون الطلاب والمتابعة', tableRight - 68, headerCenterY + 13);
+
+                // Center: Main Document Title & Subtitle
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0A2342';
+                ctx.font = '900 22px Cairo, Tajawal, sans-serif';
+                ctx.fillText(isDaily ? 'كشف الغياب اليومي' : 'كشف الغياب الشهري التراكمي', W / 2, headerCenterY - 10);
+                ctx.fillStyle = '#0D9488';
+                ctx.font = '700 12.5px Cairo, Tajawal, sans-serif';
+                ctx.fillText(
+                    isDaily ? `ملخص غياب شهر: \u2066${monthStr}\u2069` : 'إجمالي أيام الغياب وتواريخها خلال الشهر',
+                    W / 2,
+                    headerCenterY + 15
+                );
+
+                // Left: Day & Date (LRI isolated so YYYY-MM-DD stays crisp & readable)
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 13px Cairo, Tajawal, sans-serif';
+                if (isDaily) {
+                    ctx.fillText(`اليوم: ${arabicDayName}`, tableLeft, headerCenterY - 10);
+                    ctx.fillStyle = '#0F172A';
+                    ctx.fillText(`التاريخ: \u2066${currentAttendanceDate}\u2069`, tableLeft, headerCenterY + 13);
+                } else {
+                    ctx.fillStyle = '#0F172A';
+                    ctx.fillText(`الشهر: \u2066${currentAttendanceMonth}\u2069`, tableLeft, headerCenterY);
+                }
+
+                // Header Divider Line
+                const dividerY = padTop + headerH - 8;
+                ctx.strokeStyle = '#1E293B';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(tableLeft, dividerY);
+                ctx.lineTo(tableRight, dividerY);
+                ctx.stroke();
+
+                // ==================== TABLE ====================
+                const tableTop = dividerY + 22;
+                const tableBottom = tableTop + tableHeaderH + bodyTotalH;
+
+                // Table Header Background
+                ctx.fillStyle = '#F1F5F9';
+                ctx.fillRect(tableLeft, tableTop, tableW, tableHeaderH);
+
+                // Table Header Titles
+                const thY = tableTop + tableHeaderH / 2 + 1;
+                ctx.fillStyle = '#0A2342';
+                ctx.font = '800 13.5px Cairo, Tajawal, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('م', (colNum.l + colNum.r) / 2, thY);
+                ctx.fillText('الرقم', (colId.l + colId.r) / 2, thY);
+                ctx.fillText('الشعبة', (colSec.l + colSec.r) / 2, thY);
+                ctx.fillText(isDaily ? 'غياب الشهر' : 'عدد الأيام', (colCnt.l + colCnt.r) / 2, thY);
+                ctx.textAlign = 'right';
+                ctx.fillText('اسم الطالب / الطالبة', colName.r - 14, thY);
+
+                // Table Rows
+                let curY = tableTop + tableHeaderH;
+                if (measuredRows.length === 0) {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(tableLeft, curY, tableW, emptyRowH);
+                    ctx.fillStyle = '#94A3B8';
+                    ctx.font = '700 14px Cairo, Tajawal, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('لا يوجد طلاب مسجلون في هذا الكشف حالياً', W / 2, curY + emptyRowH / 2);
+                    curY += emptyRowH;
+                } else {
+                    measuredRows.forEach((row, idx) => {
+                        const rowMidY = curY + row.rowH / 2;
+
+                        // Alternating Row Fill
+                        ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+                        ctx.fillRect(tableLeft, curY, tableW, row.rowH);
+
+                        // 1. Sequence Number (م)
+                        ctx.fillStyle = '#0F172A';
+                        ctx.font = '800 13px Cairo, Tajawal, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(row.num, (colNum.l + colNum.r) / 2, rowMidY + 1);
+
+                        // 2. Student ID (الرقم)
+                        ctx.fillStyle = '#0A2342';
+                        ctx.font = '800 13.5px monospace';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(`\u2066${row.id}\u2069`, (colId.l + colId.r) / 2, rowMidY + 1, colId.w - 12);
+
+                        // 3. Student Name (+ optional dates in Monthly mode)
+                        ctx.textAlign = 'right';
+                        const totalNameH = row.nameLines.length * 22 + (row.datesLines.length > 0 ? row.datesLines.length * 16 + 4 : 0);
+                        let textY = curY + (row.rowH - totalNameH) / 2 + 11;
+
+                        ctx.fillStyle = '#0F172A';
+                        ctx.font = '800 14px Cairo, Tajawal, sans-serif';
+                        row.nameLines.forEach(line => {
+                            ctx.fillText(line, colName.r - 14, textY, colName.w - 24);
+                            textY += 22;
+                        });
+                        if (row.datesLines.length > 0) {
+                            textY += 2;
+                            ctx.fillStyle = '#64748B';
+                            ctx.font = '600 11px Cairo, Tajawal, sans-serif';
+                            row.datesLines.forEach(dLine => {
+                                ctx.fillText(dLine, colName.r - 14, textY, colName.w - 24);
+                                textY += 16;
+                            });
+                        }
+
+                        // 4. Section / Grade (الشعبة)
+                        ctx.fillStyle = '#334155';
+                        ctx.font = '700 13px Cairo, Tajawal, sans-serif';
+                        ctx.textAlign = 'center';
+                        const totalSecH = row.secLines.length * 21;
+                        let secY = curY + (row.rowH - totalSecH) / 2 + 11;
+                        row.secLines.forEach(sLine => {
+                            ctx.fillText(sLine, (colSec.l + colSec.r) / 2, secY, colSec.w - 14);
+                            secY += 21;
+                        });
+
+                        // 5. Absence Count Pill Badge (غياب الشهر)
+                        const pillW = 78;
+                        const pillH = 26;
+                        const pillX = (colCnt.l + colCnt.r - pillW) / 2;
+                        const pillY = rowMidY - pillH / 2;
+
+                        let pFill = '#F1F5F9', pStroke = '#CBD5E1', pText = '#334155';
+                        if (row.count >= 3) {
+                            pFill = '#FEE2E2'; pStroke = '#FCA5A5'; pText = '#991B1B';
+                        } else if (row.count === 2) {
+                            pFill = '#FEF3C7'; pStroke = '#FCD34D'; pText = '#92400E';
+                        }
+
+                        drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 13);
+                        ctx.fillStyle = pFill;
+                        ctx.fill();
+                        ctx.strokeStyle = pStroke;
+                        ctx.lineWidth = 1.2;
+                        ctx.stroke();
+
+                        ctx.fillStyle = pText;
+                        ctx.font = '800 12px Cairo, Tajawal, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(row.countLabel, pillX + pillW / 2, pillY + pillH / 2 + 1);
+
+                        // Horizontal Row Separator
+                        curY += row.rowH;
+                        ctx.strokeStyle = '#1E293B';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(tableLeft, curY);
+                        ctx.lineTo(tableRight, curY);
+                        ctx.stroke();
+                    });
+                }
+
+                // Header Bottom Border & Vertical Column Lines + Outer Table Frame
+                ctx.strokeStyle = '#1E293B';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(tableLeft, tableTop, tableW, tableBottom - tableTop);
+
+                ctx.beginPath();
+                ctx.moveTo(tableLeft, tableTop + tableHeaderH);
+                ctx.lineTo(tableRight, tableTop + tableHeaderH);
+                ctx.stroke();
+
+                if (measuredRows.length > 0) {
+                    ctx.lineWidth = 1.5;
+                    [colNum.l, colId.l, colName.l, colSec.l].forEach(vx => {
+                        ctx.beginPath();
+                        ctx.moveTo(vx, tableTop);
+                        ctx.lineTo(vx, tableBottom);
+                        ctx.stroke();
+                    });
+                }
+
+                // ==================== OFFICIAL SIGNATURES FOOTER ====================
+                const footTop = tableBottom + footerTopGap;
+                const sigRightX = tableRight - 95;
+                const sigMidX = W / 2;
+                const sigLeftX = tableLeft + 105;
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#334155';
+                ctx.font = '800 13.5px Cairo, Tajawal, sans-serif';
+
+                // Right: Attendance Officer
+                ctx.fillText('توقيع مسؤول الغياب', sigRightX, footTop + 58);
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = '700 14px Cairo, Tajawal, sans-serif';
+                ctx.fillText('........................', sigRightX, footTop + 114);
+
+                // Center: School Stamp
+                ctx.fillStyle = '#334155';
+                ctx.font = '800 13.5px Cairo, Tajawal, sans-serif';
+                ctx.fillText('ختم المدرسة', sigMidX, footTop + 58);
+                ctx.fillStyle = '#94A3B8';
+                ctx.font = '700 14px Cairo, Tajawal, sans-serif';
+                ctx.fillText('........................', sigMidX, footTop + 114);
+
+                // Left: Manager Signature + Name
+                ctx.fillStyle = '#334155';
+                ctx.font = '800 13.5px Cairo, Tajawal, sans-serif';
+                ctx.fillText('توقيع المدير', sigLeftX, footTop + 12);
+
+                if (sigImg) {
+                    const maxW = 190, maxH = 80;
+                    const sr = Math.min(maxW / (sigImg.naturalWidth || maxW), maxH / (sigImg.naturalHeight || maxH));
+                    const sw = (sigImg.naturalWidth || maxW) * sr;
+                    const sh = (sigImg.naturalHeight || maxH) * sr;
+                    ctx.drawImage(sigImg, sigLeftX - sw / 2, footTop + 26 + (maxH - sh) / 2, sw, sh);
+                }
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = '800 15px Cairo, Tajawal, sans-serif';
+                ctx.fillText('عبدالقادر خطيب', sigLeftX, footTop + 124);
+
+                // 7. Export PNG cleanly via Blob (reliable on Mobile + Desktop)
+                const tag = isDaily ? currentAttendanceDate : currentAttendanceMonth;
+                const filename = `Marmara_Attendance_${tag}.png`;
+
+                await new Promise(resolve => {
+                    if (canvas.toBlob) {
+                        canvas.toBlob(blob => {
+                            if (blob) {
+                                const url = URL.createObjectURL(blob);
+                                const link = document.createElement('a');
+                                link.download = filename;
+                                link.href = url;
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                            } else {
+                                const link = document.createElement('a');
+                                link.download = filename;
+                                link.href = canvas.toDataURL('image/png');
+                                document.body.appendChild(link);
+                                link.click();
+                                document.body.removeChild(link);
+                            }
+                            resolve();
+                        }, 'image/png');
+                    } else {
+                        const link = document.createElement('a');
+                        link.download = filename;
+                        link.href = canvas.toDataURL('image/png');
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        resolve();
+                    }
+                });
+
+                showToast('تم تنزيل صورة كشف الغياب بدقة فائقة ✓');
             } catch (e) {
-                console.error('Attendance PNG export error:', e);
-                showToast('تعذر تصدير الصورة', 'error');
-            } finally {
-                exportStage.remove();
+                console.error('Attendance Canvas PNG export error:', e);
+                showToast('تعذر تصدير الصورة: ' + (e.message || ''), 'error');
             }
         }
 
